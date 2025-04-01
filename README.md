@@ -23,7 +23,7 @@ Pac-Man.
     * Our project uses Google Fonts for our game fonts. The specific fonts we use are Inter and
       Press Start 2P.
     * Various sprites from the original game were used. Additionally, this source was used for game
-      sprites: https://www.spriters-resource.com/arcade/pacman/
+      sprites: https://www.spriters-resource.com/arcade/pacman/, https://imgbin.com/png/35YQ61Rz/ms-pac-man-pac-man-world-3-ghosts-png
     * 
 
 ### Running the Program
