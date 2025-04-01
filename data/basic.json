@@ -12,7 +12,8 @@
   },
   "entityConfigs": [
     {
-      "type": "Pacman",
+      "name": "Pacman",
+      "type": "BasicEntity",
       "imagePath": "assets/images/pacman.png",
       "controlType": "Keyboard",
       "effect": null,
@@ -20,7 +21,8 @@
       "initialY": 0
     },
     {
-      "type": "Pacman",
+      "name": "Pacman",
+      "type": "BasicEntity",
       "imagePath": "assets/images/pacman.png",
       "controlType": "Keyboard",
       "effect": null,
@@ -28,12 +30,31 @@
       "initialY": 1
     },
     {
-      "type": "Pacman",
+      "name": "Pacman",
+      "type": "BfsEntity",
       "imagePath": "assets/images/pacman.png",
       "controlType": "Keyboard",
       "effect": null,
       "initialX": 10,
       "initialY": 10
+    },
+    {
+      "name": "Wall",
+      "type": "BlockingEntity",
+      "imagePath": "assets/images/wall.png",
+      "controlType": "None",
+      "effect": null,
+      "initialX": 15,
+      "initialY": 15
+    },
+    {
+      "name": "Wall",
+      "type": "BlockingEntity",
+      "imagePath": "assets/images/dot.png",
+      "controlType": "None",
+      "effect": null,
+      "initialX": 10,
+      "initialY": 15
     }
   ],
   "collisionRules": [],

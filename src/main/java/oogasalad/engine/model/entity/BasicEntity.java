@@ -9,7 +9,7 @@ public class BasicEntity extends Entity {
 
   @Override
   public void update() {
-    // Intentionaly does nothing because it is basic
+    // Intentionally does nothing because it is basic
   }
 
 
