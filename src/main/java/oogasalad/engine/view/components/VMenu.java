@@ -2,7 +2,6 @@ package oogasalad.engine.view.components;
 
 import static oogasalad.engine.config.GameConfig.ELEMENT_SPACING;
 
-import java.lang.reflect.Executable;
 import java.util.List;
 import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
@@ -25,6 +24,7 @@ public class VMenu extends VBox {
    * @param actions The actions to execute when a given value is selected from the menu.
    */
   public VMenu(List<String> values, List<EventHandler<ActionEvent>> actions) {
+    super();
     validateParameters(values, actions);
     createMenu(values, actions);
     this.setSpacing(ELEMENT_SPACING);

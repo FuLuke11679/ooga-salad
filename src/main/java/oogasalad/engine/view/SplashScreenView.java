@@ -6,7 +6,6 @@ import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.Text;
-import javafx.stage.Stage;
 import oogasalad.engine.LanguageManager;
 import oogasalad.engine.ThemeManager;
 import oogasalad.engine.config.GameConfig;
@@ -32,6 +31,7 @@ public class SplashScreenView extends VBox {
    * @param mainController The main controller of the program.
    */
   public SplashScreenView(MainController mainController) {
+    super();
     myThemeManager = new ThemeManager(mainController.getStage());
     myMainController = mainController;
     this.getStyleClass().add("splash-screen-view");

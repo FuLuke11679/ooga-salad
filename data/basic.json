@@ -15,7 +15,7 @@
       "name": "Pacman",
       "type": "BasicEntity",
       "imagePath": "assets/images/pacman.png",
-      "controlType": "Keyboard",
+      "controlType": "keyboard",
       "effect": null,
       "initialX": 0,
       "initialY": 0
@@ -24,7 +24,7 @@
       "name": "Pacman",
       "type": "BasicEntity",
       "imagePath": "assets/images/pacman.png",
-      "controlType": "Keyboard",
+      "controlType": "bfs",
       "effect": null,
       "initialX": 1,
       "initialY": 1
@@ -33,7 +33,7 @@
       "name": "Pacman",
       "type": "BfsEntity",
       "imagePath": "assets/images/pacman.png",
-      "controlType": "Keyboard",
+      "controlType": "bfs",
       "effect": null,
       "initialX": 10,
       "initialY": 10

@@ -3,17 +3,29 @@ package oogasalad.engine.model;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Optional;
 import oogasalad.engine.LoggingManager;
 import oogasalad.engine.model.entity.Entity;
 import oogasalad.engine.model.exceptions.EntityNotFoundException;
 import oogasalad.engine.model.exceptions.InvalidPositionException;
 
+/**
+ * A simple implementation of a {@code GameMap}.
+ *
+ * @author Owen Jennings
+ */
 public class GameMapImpl implements GameMap {
 
   private final List<Entity> myEntityList;
   private final int myWidth;
   private final int myHeight;
 
+  /**
+   * The constructor for a game map.
+   *
+   * @param width  The width in cells of this game map.
+   * @param height The height in cells of this game map.
+   */
   public GameMapImpl(int width, int height) {
     myEntityList = new ArrayList<>();
     myWidth = width;
@@ -46,16 +58,16 @@ public class GameMapImpl implements GameMap {
       myEntityList.remove(entity);
     }
   }
-
   @Override
-  public Entity getEntityAt(int x, int y) throws EntityNotFoundException {
+  public Optional<Entity> getEntityAt(int x, int y) {
     for (Entity entity : myEntityList) {
       if (entity.getEntityData().getInitialX() == x && entity.getEntityData().getInitialY() == y) {
-        return entity;
+        return Optional.of(entity);
       }
     }
-    throw new EntityNotFoundException("The entity you provided does not exist in the game map!");
+    return Optional.empty();
   }
+
 
   @Override
   public Iterator<Entity> iterator() {
