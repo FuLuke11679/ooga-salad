@@ -1,8 +1,8 @@
 {
   "metadata": {
-    "title": "Basic Pacman Level",
+    "title": "Advanced Ghost AI Demo",
     "author": "CS308 Team",
-    "description": "A minimal configuration with only Pacman."
+    "description": "Shows different controlTypes with strategyConfig and collision/mode logic."
   },
   "settings": {
     "gameSpeed": 1.0,
@@ -12,46 +12,107 @@
     "width": 10,
     "height": 10
   },
-  "entityConfigs": [
+  "entityTypes": [
     {
       "type": "Pacman",
-      "imagePath": "assets/images/pacman.png",
-      "controlType": "keyboard",
+      "controlType": "Keyboard",
       "effect": null,
-      "initialX": 0,
-      "initialY": 0
+      "modes": {
+        "Default": {
+          "movementSpeed": 100,
+          "imagePath": "assets/images/pacman.png"
+        },
+        "PoweredUp": {
+          "movementSpeed": 150,
+          "imagePath": "assets/images/pacman_powered.png"
+        }
+      }
     },
     {
-      "type": "Pacman",
-      "imagePath": "assets/images/pacman.png",
-      "controlType": "keyboard",
+      "type": "RedGhost",
+      "controlType": "TargetEntity",
+      "strategyConfig": {
+        "targetType": "Pacman"
+      },
       "effect": null,
-      "initialX": 0,
-      "initialY": 1
+      "modes": {
+        "Default": {
+          "movementSpeed": 90,
+          "imagePath": "assets/images/red_ghost.png"
+        }
+      }
     },
     {
-      "type": "Pacman",
-      "imagePath": "assets/images/pacman.png",
-      "controlType": "bfs",
+      "type": "BlueGhost",
+      "controlType": "TargetAheadOfEntity",
+      "strategyConfig": {
+        "targetType": "Pacman",
+        "tilesAhead": 4
+      },
       "effect": null,
-      "initialX": 5,
-      "initialY": 5
+      "modes": {
+        "Default": {
+          "movementSpeed": 90,
+          "imagePath": "assets/images/blue_ghost.png"
+        }
+      }
+    },
+    {
+      "type": "PowerPellet",
+      "controlType": "dot",
+      "effect": "SpeedBoost(5)",
+      "modes": {
+        "Default": {
+          "movementSpeed": 0,
+          "imagePath": "assets/images/powerpellet.png"
+        }
+      }
     },
     {
       "type": "Wall",
-      "imagePath": "assets/images/wall.png",
-      "controlType": "",
+      "controlType": "wall",
       "effect": null,
-      "initialX": 2,
-      "initialY": 2
+      "blocks": ["Pacman", "RedGhost", "BlueGhost"],
+      "modes": {
+        "Default": {
+          "movementSpeed": 0,
+          "imagePath": "assets/images/wall.png"
+        }
+      }
+    }
+  ],
+  "entityPlacements": [
+    {
+      "type": "Pacman",
+      "x": 2.0,
+      "y": 2.0,
+      "mode": "Default"
+    }
+  ],
+  "collisionRules": [
+    {
+      "entityTypeA": "Pacman",
+      "modeA": "Default",
+      "entityTypeB": "RedGhost",
+      "modeB": "Any",
+      "eventsA": ["LoseLife"],
+      "eventsB": []
     },
     {
-      "type": "Dot",
-      "imagePath": "assets/images/dot.png",
-      "controlType": "",
-      "effect": null,
-      "initialX": 8,
-      "initialY": 8
+      "entityTypeA": "Pacman",
+      "modeA": "PoweredUp",
+      "entityTypeB": "RedGhost",
+      "modeB": "Any",
+      "eventsA": ["AddScore(100)"],
+      "eventsB": ["Destroy"]
+    },
+    {
+      "entityTypeA": "Pacman",
+      "modeA": "Any",
+      "entityTypeB": "PowerPellet",
+      "modeB": "Any",
+      "eventsA": ["TriggerEffectOnA", "ChangeMode(PoweredUp)"],
+      "eventsB": []
     }
   ],
   "tiles": [
@@ -70,6 +131,6 @@
       ]
     }
   ],
-  "collisionRules": [],
-  "winCondition": "SurviveForTime(30)"
+
+  "winCondition": "SurviveForTime(60)"
 }

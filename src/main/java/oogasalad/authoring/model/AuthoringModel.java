@@ -1,22 +1,22 @@
 package oogasalad.authoring.model;
 
-import oogasalad.engine.model.EntityData;
+import oogasalad.engine.model.EntityPlacement;
+import oogasalad.engine.model.EntityType;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 
 /**
- * Top-level model that manages all authoring data for the game. Stores entity templates, entity
- * placements, collision rules, and game settings.
+ * Top-level model that manages all authoring data for the game.
+ * Stores entity templates, entity placements, collision rules, and game settings.
+ *
+ * @author Angela Predolac
  */
 public class AuthoringModel {
 
-  private List<EntityData> entityTemplates;
+  private List<EntityType> entityTemplates;
   private List<EntityPlacement> entityPlacements;
-  //private CollisionRuleEditorModel collisionRuleModel;
-  //private GameSettingsModel gameSettingsModel;
+  // private CollisionRuleEditorModel collisionRuleModel;
+  // private GameSettingsModel gameSettingsModel;
 
   /**
    * Creates a new AuthoringModel with empty collections and default models.
@@ -24,16 +24,16 @@ public class AuthoringModel {
   public AuthoringModel() {
     entityTemplates = new ArrayList<>();
     entityPlacements = new ArrayList<>();
-    //collisionRuleModel = new CollisionRuleEditorModel();
-    //gameSettingsModel = new GameSettingsModel();
+    // collisionRuleModel = new CollisionRuleEditorModel();
+    // gameSettingsModel = new GameSettingsModel();
   }
 
   /**
-   * Return ann unmodifiable list of all entity templates.
+   * Return an unmodifiable list of all entity templates.
    *
    * @return An unmodifiable list of all entity templates
    */
-  public List<EntityData> getEntityTemplates() {
+  public List<EntityType> getEntityTemplates() {
     return Collections.unmodifiableList(entityTemplates);
   }
 
@@ -43,8 +43,8 @@ public class AuthoringModel {
    * @param template The entity template to add
    * @return true if the template was added successfully
    */
-  public boolean addEntityTemplate(EntityData template) {
-    if (template == null) {
+  public boolean addEntityTemplate(EntityType template) {
+    if (template == null || findEntityTemplateByType(template.getType()).isPresent()) {
       return false;
     }
     return entityTemplates.add(template);
@@ -56,7 +56,7 @@ public class AuthoringModel {
    * @param template The entity template to remove
    * @return true if the template was removed successfully
    */
-  public boolean removeEntityTemplate(EntityData template) {
+  public boolean removeEntityTemplate(EntityType template) {
     return entityTemplates.remove(template);
   }
 
@@ -67,15 +67,15 @@ public class AuthoringModel {
    * @param newTemplate The new template data
    * @return true if the template was updated successfully
    */
-  public boolean updateEntityTemplate(EntityData oldTemplate, EntityData newTemplate) {
+  public boolean updateEntityTemplate(EntityType oldTemplate, EntityType newTemplate) {
     int index = entityTemplates.indexOf(oldTemplate);
     if (index >= 0) {
       entityTemplates.set(index, newTemplate);
 
       // Update any placements using this template
       for (EntityPlacement placement : entityPlacements) {
-        if (placement.getEntityData() == oldTemplate) {
-          placement.setEntityData(newTemplate);
+        if (placement.getType() == oldTemplate) {
+          placement.setResolvedEntityType(newTemplate);
         }
       }
       return true;
@@ -89,14 +89,14 @@ public class AuthoringModel {
    * @param type The type of the entity template to find
    * @return An Optional containing the found template, or empty if not found
    */
-  public Optional<EntityData> findEntityTemplateByType(String type) {
+  public Optional<EntityType> findEntityTemplateByType(String type) {
     return entityTemplates.stream()
         .filter(template -> template.getType().equals(type))
         .findFirst();
   }
 
   /**
-   * returns a unmodifiable list of all entity placements.
+   * Returns an unmodifiable list of all entity placements.
    *
    * @return An unmodifiable list of all entity placements
    */
@@ -125,12 +125,11 @@ public class AuthoringModel {
    * @param y        The y coordinate for placement
    * @return The newly created EntityPlacement, or null if template was null
    */
-  public EntityPlacement createAndAddEntityPlacement(EntityData template, double x, double y) {
+  public EntityPlacement createAndAddEntityPlacement(EntityType template, double x, double y) {
     if (template == null) {
       return null;
     }
-
-    EntityPlacement placement = new EntityPlacement(template, x, y);
+    EntityPlacement placement = new EntityPlacement(template, x, y, "Default");
     entityPlacements.add(placement);
     return placement;
   }
@@ -156,23 +155,22 @@ public class AuthoringModel {
   public Optional<EntityPlacement> findEntityPlacementAt(double x, double y, double threshold) {
     return entityPlacements.stream()
         .filter(placement -> {
-          double distance = Math.sqrt(
-              Math.pow(placement.getX() - x, 2) +
-                  Math.pow(placement.getY() - y, 2));
-          return distance <= threshold;
+          double dx = placement.getX() - x;
+          double dy = placement.getY() - y;
+          return Math.sqrt(dx * dx + dy * dy) <= threshold;
         })
         .findFirst();
   }
 
-    /*
-    public CollisionRuleEditorModel getCollisionRuleModel() {
-        return collisionRuleModel;
-    }
+  /*
+  public CollisionRuleEditorModel getCollisionRuleModel() {
+      return collisionRuleModel;
+  }
 
-    public GameSettingsModel getGameSettingsModel() {
-        return gameSettingsModel;
-    }
-    */
+  public GameSettingsModel getGameSettingsModel() {
+      return gameSettingsModel;
+  }
+  */
 
   /**
    * Clears all entity placements from the model.
@@ -187,7 +185,7 @@ public class AuthoringModel {
   public void clearAll() {
     entityTemplates.clear();
     entityPlacements.clear();
-    //collisionRuleModel = new CollisionRuleEditorModel();
-    //gameSettingsModel = new GameSettingsModel();\
+    // collisionRuleModel = new CollisionRuleEditorModel();
+    // gameSettingsModel = new GameSettingsModel();
   }
 }
