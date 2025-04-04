@@ -18,9 +18,10 @@ import java.util.*;
  *   <li>Creating and registering new entity types</li>
  *   <li>Responding to entity selection and placement actions</li>
  *   <li>Syncing view components with model data</li>
+ *   <li>Moving entities on the canvas</li>
  * </ul>
  *
- * @author Will He
+ * @author Will He, Angela Predolac
  */
 public class AuthoringController {
 
@@ -95,6 +96,50 @@ public class AuthoringController {
     if (placement != null) {
       view.getCanvasView().addEntityVisual(placement); // visually display on canvas
     }
+  }
+
+  /**
+   * Moves an existing entity placement to a new position on the canvas.
+   * Updates both the model data and the visual representation.
+   * <p>
+   * Triggered when an entity is dragged and dropped to a new position.
+   * </p>
+   *
+   * @param placement the entity placement to move
+   * @param x         the new X-coordinate (in pixels)
+   * @param y         the new Y-coordinate (in pixels)
+   * @return true if the entity was moved successfully
+   */
+  public boolean moveEntityPlacement(EntityPlacement placement, double x, double y) {
+    if (placement == null) {
+      return false;
+    }
+
+    placement.moveTo(x, y);
+
+    return true;
+  }
+
+  /**
+   * Removes an entity placement from the canvas and the model.
+   * <p>
+   * Triggered when the user requests deletion of an entity.
+   * </p>
+   *
+   * @param placement the entity placement to remove
+   * @return true if the entity was removed successfully
+   */
+  public boolean removeEntityPlacement(EntityPlacement placement) {
+    if (placement == null) {
+      return false;
+    }
+
+    boolean removed = model.removeEntityPlacement(placement);
+    if (removed) {
+      view.getCanvasView().removeEntity(placement);
+    }
+
+    return removed;
   }
 
   /**
