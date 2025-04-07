@@ -129,7 +129,7 @@ public class AuthoringController {
       return false;
     }
 
-    boolean removed = model.removeEntityPlacement(placement);
+    boolean removed = view.getCanvasView().removeEntity(placement);
     if (removed) {
       view.getCanvasView().removeEntity(placement);
     }
