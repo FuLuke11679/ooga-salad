@@ -8,9 +8,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 
-import java.util.Optional;
 import oogasalad.engine.model.EntityPlacement;
-import oogasalad.engine.model.EntityType;
 import oogasalad.engine.model.GameMap;
 import oogasalad.engine.model.entity.Entity;
 import org.junit.jupiter.api.BeforeEach;
@@ -39,40 +37,15 @@ public class TargetAheadOfEntityStrategyTest {
 
     Iterator<Entity> iterator = Collections.singletonList(mockEntity).iterator();
     when(mockMap.iterator()).thenReturn(iterator);
-    when(mockMap.isValidPosition(anyInt(), anyInt())).thenReturn(true);
-    when(mockMap.isNotBlocked(anyString(), anyInt(), anyInt())).thenReturn(true);
 
     Map<String, Object> config = new HashMap<>();
     config.put("targetType", "enemy");
     config.put("tilesAhead", 2);
 
-    TargetStrategy strategy = new TargetAheadOfEntityStrategy(mockMap, config, "someType");
+    TargetStrategy strategy = new TargetAheadOfEntityStrategy(mockMap, config);
     int[] result = strategy.getTargetPosition();
 
     assertArrayEquals(new int[]{5, 2}, result);
-  }
-
-  @Test
-  void getTargetPosition_targetEntityBlocksCaller_returnsTargetEntityPosition() {
-    when(mockEntity.getEntityDirection()).thenReturn('R');
-    when(mockEntity.getEntityPlacement()).thenReturn(mockPlacement);
-    when(mockPlacement.getTypeString()).thenReturn("enemy");
-    when(mockPlacement.getX()).thenReturn(3.0);
-    when(mockPlacement.getY()).thenReturn(2.0);
-
-    Iterator<Entity> iterator = Collections.singletonList(mockEntity).iterator();
-    when(mockMap.iterator()).thenReturn(iterator);
-    when(mockMap.isValidPosition(anyInt(), anyInt())).thenReturn(true);
-    when(mockMap.isNotBlocked(anyString(), anyInt(), anyInt())).thenReturn(false);
-
-    Map<String, Object> config = new HashMap<>();
-    config.put("targetType", "enemy");
-    config.put("tilesAhead", 2);
-
-    TargetStrategy strategy = new TargetAheadOfEntityStrategy(mockMap, config, "someType");
-    int[] result = strategy.getTargetPosition();
-
-    assertArrayEquals(new int[]{3, 2}, result);
   }
 
   @Test
@@ -85,14 +58,12 @@ public class TargetAheadOfEntityStrategyTest {
 
     Iterator<Entity> iterator = Collections.singletonList(mockEntity).iterator();
     when(mockMap.iterator()).thenReturn(iterator);
-    when(mockMap.isValidPosition(anyInt(), anyInt())).thenReturn(true);
-    when(mockMap.isNotBlocked(anyString(), anyInt(), anyInt())).thenReturn(true);
 
     Map<String, Object> config = new HashMap<>();
     config.put("targetType", "enemy");
     config.put("tilesAhead", 1);
 
-    TargetStrategy strategy = new TargetAheadOfEntityStrategy(mockMap, config, "someType");
+    TargetStrategy strategy = new TargetAheadOfEntityStrategy(mockMap, config);
     int[] result = strategy.getTargetPosition();
 
     assertArrayEquals(new int[]{4, 3}, result);
@@ -100,9 +71,6 @@ public class TargetAheadOfEntityStrategyTest {
 
   @Test
   void getTargetPosition_noValidEntity_returnsDefaultLocation() {
-    when(mockPlacement.getX()).thenReturn(4.0);
-    when(mockPlacement.getY()).thenReturn(4.0);
-
     Iterator<Entity> iterator = Collections.emptyIterator();
     when(mockMap.iterator()).thenReturn(iterator);
 
@@ -110,7 +78,7 @@ public class TargetAheadOfEntityStrategyTest {
     config.put("targetType", "enemy");
     config.put("tilesAhead", 3);
 
-    TargetStrategy strategy = new TargetAheadOfEntityStrategy(mockMap, config, "someType");
+    TargetStrategy strategy = new TargetAheadOfEntityStrategy(mockMap, config);
     int[] result = strategy.getTargetPosition();
 
     assertArrayEquals(new int[]{0, 0}, result);

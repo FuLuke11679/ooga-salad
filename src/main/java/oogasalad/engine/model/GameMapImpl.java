@@ -105,41 +105,4 @@ public class GameMapImpl implements GameMap {
     entity.getEntityPlacement().setX(newX);
     entity.getEntityPlacement().setY(newY);
   }
-
-  @Override
-  public int getEntityCount(String entityType) {
-    if (entityFrequencyMap.containsKey(entityType)) {
-      return entityFrequencyMap.get(entityType);
-    }
-    int count = 0;
-    for (Entity entity1 : myEntityList) {
-      if (entity1.getEntityPlacement().getType().type().equals(entityType)) {
-        count++;
-      }
-    }
-    entityFrequencyMap.put(entityType, count);
-    return count;
-  }
-
-  @Override
-  public void decrementEntityCount(String entityType) {
-    if (entityFrequencyMap.containsKey(entityType)) {
-      entityFrequencyMap.put(entityType, entityFrequencyMap.get(entityType) - 1);
-    }
-  }
-
-  @Override
-  public boolean isValidPosition(int x, int y) {
-    return x >= 0 && y >= 0 && x < myWidth && y < myHeight;
-  }
-
-  @Override
-  public boolean isNotBlocked(String entityType, int x, int y) {
-    Optional<Entity> entity = getEntityAt(x, y);
-
-    return entity.map(value -> value.getEntityPlacement().getType().blocks() == null ||
-        value.getEntityPlacement().getType().blocks().stream()
-            .noneMatch(block -> block.equalsIgnoreCase(entityType))).orElse(true);
-
-  }
 }
