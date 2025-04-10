@@ -31,9 +31,9 @@ public class TileMapParser {
   private final Map<Integer, String> idToEntityType;
 
   /**
-   * Constructs a TileMapParser using the given mapping from tile ID to entity type name.
+   * Constructs a TileMapParser using the given mapping from tile ID to entity name name.
    *
-   * @param idToEntityType a map of tile ID (as defined in the layout) to entity type names
+   * @param idToEntityType a map of tile ID (as defined in the layout) to entity name names
    */
   public TileMapParser(Map<Integer, String> idToEntityType) {
     this.idToEntityType = idToEntityType;
@@ -45,7 +45,7 @@ public class TileMapParser {
    * @param layout     the tile layout as a string array of space-separated integers
    * @param input      the input manager for handling player control
    * @param gameMap    the GameMap to populate with entities
-   * @param entityTypes map of lowercase entity type name to corresponding EntityType
+   * @param entityTypes map of lowercase entity name name to corresponding EntityType
    * @throws InvalidPositionException if an entity cannot be added to the map
    */
   public void parseTiles(String[] layout,

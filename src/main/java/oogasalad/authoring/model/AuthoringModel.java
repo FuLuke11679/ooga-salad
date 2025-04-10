@@ -60,21 +60,21 @@ public class AuthoringModel {
   }
 
   /**
-   * Adds or replaces an entity type in the global entity type map. If a type with the same name
+   * Adds or replaces an entity name in the global entity name map. If a name with the same name
    * already exists, it is overwritten.
    *
    * @param type the EntityType to add
    */
   public void addEntityType(EntityType type) {
-    entityTypeMap.put(type.type(), type);
+    entityTypeMap.put(type.name(), type);
   }
 
   /**
-   * Updates an existing entity type by name. If the name has changed, removes the old type and
+   * Updates an existing entity name by name. If the name has changed, removes the old name and
    * replaces it with the new one. Also updates all entity placements in all levels to reference the
-   * new type.
+   * new name.
    *
-   * @param oldTypeName the name of the type to replace
+   * @param oldTypeName the name of the name to replace
    * @param newType     the new EntityType data
    */
   public void updateEntityType(String oldTypeName, EntityType newType) {
@@ -91,7 +91,7 @@ public class AuthoringModel {
   }
 
   private void updateEntityTypeMap(String oldTypeName, EntityType newType) {
-    if (!oldTypeName.equals(newType.type())) {
+    if (!oldTypeName.equals(newType.name())) {
       entityTypeMap.remove(oldTypeName);
     }
     addEntityType(newType);
@@ -102,7 +102,7 @@ public class AuthoringModel {
     for (LevelDraft level : levels) {
       for (EntityPlacement placement : level.getEntityPlacements()) {
         if (placement.getTypeString().equals(oldTypeName)) {
-          placement.setType(newType.type());
+          placement.setType(newType.name());
           placement.setResolvedEntityType(newType);
         }
       }
@@ -119,9 +119,9 @@ public class AuthoringModel {
   }
 
   /**
-   * Finds an entity type by its name.
+   * Finds an entity name by its name.
    *
-   * @param typeName the name of the entity type to look up
+   * @param typeName the name of the entity name to look up
    * @return an Optional containing the EntityType if found; empty otherwise
    */
   public Optional<EntityType> findEntityType(String typeName) {

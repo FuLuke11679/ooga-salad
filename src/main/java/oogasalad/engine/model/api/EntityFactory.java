@@ -46,7 +46,7 @@ public class EntityFactory {
     return switch (controlType) {
       case "keyboard" -> new KeyboardControlledEntity(input, data, gameMap);
       case "targetentity", "targetaheadofentity" -> new BfsEntity(data, gameMap);
-      default -> throw new IllegalArgumentException("Unknown control type: " + controlType);
+      default -> throw new IllegalArgumentException("Unknown control name: " + controlType);
     };
   }
 }

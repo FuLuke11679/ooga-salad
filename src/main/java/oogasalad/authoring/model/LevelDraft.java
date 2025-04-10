@@ -56,13 +56,13 @@ public class LevelDraft {
   }
 
   /**
-   * Creates a new entity placement using the specified entity type and coordinates,
+   * Creates a new entity placement using the specified entity name and coordinates,
    * and adds it to the level using the default mode.
    *
-   * @param type the entity type to place
+   * @param type the entity name to place
    * @param x the X-coordinate (in pixels)
    * @param y the Y-coordinate (in pixels)
-   * @return the created EntityPlacement, or null if the type is null
+   * @return the created EntityPlacement, or null if the name is null
    */
   public EntityPlacement createAndAddEntityPlacement(EntityType type, double x, double y) {
     if (type == null) return null;

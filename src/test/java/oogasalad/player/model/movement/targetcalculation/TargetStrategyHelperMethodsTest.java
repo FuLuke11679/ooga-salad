@@ -95,7 +95,7 @@ public class TargetStrategyHelperMethodsTest {
         TargetStrategyHelperMethods.validateAndGetTargetType(config)
     );
 
-    assertEquals("Target type is required", exception.getMessage());
+    assertEquals("Target name is required", exception.getMessage());
   }
 
   @Test
@@ -107,7 +107,7 @@ public class TargetStrategyHelperMethodsTest {
         TargetStrategyHelperMethods.validateAndGetTargetType(config)
     );
 
-    assertEquals("Target type is required", exception.getMessage());
+    assertEquals("Target name is required", exception.getMessage());
   }
 
   @Test

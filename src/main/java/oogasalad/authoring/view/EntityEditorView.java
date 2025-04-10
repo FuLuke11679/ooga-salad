@@ -46,9 +46,9 @@ public class EntityEditorView extends VBox {
   }
 
   /**
-   * Set's entity type
+   * Set's entity name
    *
-   * @param type of type EntityType
+   * @param type of name EntityType
    */
   public void setEntityType(EntityType type) {
     this.current = type;
@@ -56,7 +56,7 @@ public class EntityEditorView extends VBox {
       return;
     }
 
-    typeField.setText(type.type());
+    typeField.setText(type.name());
     typeField.setOnAction(e -> commitChanges());
     typeField.focusedProperty().addListener((obs, oldVal, newVal) -> {
       if (!newVal) {
@@ -64,7 +64,7 @@ public class EntityEditorView extends VBox {
       }
     });
 
-    controlTypeBox.setValue(type.controlType());
+    controlTypeBox.setValue(type.controlType().controlType());
 
     modeList.getChildren().clear();
     for (Map.Entry<String, ModeConfig> entry : type.modes().entrySet()) {

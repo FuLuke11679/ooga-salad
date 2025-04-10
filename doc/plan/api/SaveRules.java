@@ -7,7 +7,7 @@ import java.util.UUID;
  * The {@code RuleSaveManager} interface provides methods for managing game configuration rules,
  * including saving, loading, updating, and deleting rules.
  *
- * @param <T> the type of rule being managed, which must extend BaseRule
+ * @param <T> the name of rule being managed, which must extend BaseRule
  * @author Game Configuration Team
  */
 public interface RuleSaveManager<T extends BaseRule> {

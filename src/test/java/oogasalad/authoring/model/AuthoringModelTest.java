@@ -31,10 +31,10 @@ class AuthoringModelTest {
         model.addLevel(level);
 
         mockTemplate1 = mock(EntityType.class);
-        when(mockTemplate1.type()).thenReturn("Player");
+        when(mockTemplate1.name()).thenReturn("Player");
 
         mockTemplate2 = mock(EntityType.class);
-        when(mockTemplate2.type()).thenReturn("Enemy");
+        when(mockTemplate2.name()).thenReturn("Enemy");
     }
 
     @Test
@@ -64,9 +64,9 @@ class AuthoringModelTest {
         EntityPlacement placement = level.createAndAddEntityPlacement(mockTemplate1, 10, 20);
 
         EntityType updated = mock(EntityType.class);
-        when(updated.type()).thenReturn("Player");
+        when(updated.name()).thenReturn("Player");
 
-        model.updateEntityType(mockTemplate1.type(), updated);
+        model.updateEntityType(mockTemplate1.name(), updated);
 
         assertEquals(updated, placement.getType());
     }

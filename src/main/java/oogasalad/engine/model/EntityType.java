@@ -6,13 +6,13 @@ import oogasalad.engine.config.ModeConfig;
 import oogasalad.engine.newconfig.model.ControlType;
 
 /**
- * A record storing key information about an Entity type. This record maps the string type name of
+ * A record storing key information about an Entity name. This record maps the string name name of
  * an Entity to strings representing its various design strategies associated with it.
  *
  * @author Will He, Owen Jennings
  */
 public record EntityType(
-    String type,
+    String name,
     ControlType controlType,  // now uses full config
     String effect,
     Map<String, ModeConfig> modes,

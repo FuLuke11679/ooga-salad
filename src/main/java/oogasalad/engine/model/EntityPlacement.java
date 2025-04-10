@@ -5,7 +5,7 @@ package oogasalad.engine.model;
  * placement includes an (x, y) coordinate and a mode (e.g., "Default", "PoweredUp"). Used to
  * instantiate and track the position and state of individual entities.
  * <p>
- * The `type` field is used during deserialization, while `resolvedEntityType` is populated later
+ * The `name` field is used during deserialization, while `resolvedEntityType` is populated later
  * when matching string types to actual {@link EntityType} objects.
  *
  * @author Will He, Angela Predolac
@@ -26,7 +26,7 @@ public class EntityPlacement {
   }
 
   /**
-   * Constructs a new EntityPlacement with a given type, position, and mode.
+   * Constructs a new EntityPlacement with a given name, position, and mode.
    *
    * @param type the {@link EntityType} of the entity
    * @param x    the X-coordinate of the entity on the map
@@ -35,7 +35,7 @@ public class EntityPlacement {
    */
   public EntityPlacement(EntityType type, double x, double y, String mode) {
     this.resolvedEntityType = type;
-    this.type = type.type();
+    this.type = type.name();
     this.x = x;
     this.y = y;
     this.mode = mode;
@@ -51,25 +51,25 @@ public class EntityPlacement {
   }
 
   /**
-   * Returns the unresolved string name of the entity type (used before resolution).
+   * Returns the unresolved string name of the entity name (used before resolution).
    *
-   * @return the type string as defined in the config file
+   * @return the name string as defined in the config file
    */
   public String getTypeString() {
     return type;
   }
 
   /**
-   * Sets the unresolved type string for this entity (typically used during JSON parsing).
+   * Sets the unresolved name string for this entity (typically used during JSON parsing).
    *
-   * @param type the raw entity type name string
+   * @param type the raw entity name name string
    */
   public void setType(String type) {
     this.type = type;
   }
 
   /**
-   * Sets the resolved {@link EntityType} after matching the type string.
+   * Sets the resolved {@link EntityType} after matching the name string.
    *
    * @param resolvedEntityType the actual {@link EntityType} object for this placement
    */
@@ -143,7 +143,7 @@ public class EntityPlacement {
   }
 
   /**
-   * Returns a string representation of this EntityPlacement, including resolved type and position
+   * Returns a string representation of this EntityPlacement, including resolved name and position
    * info.
    *
    * @return a string summary of the entity placement
@@ -151,7 +151,7 @@ public class EntityPlacement {
   @Override
   public String toString() {
     return "EntityPlacement{" +
-        "entityData=" + resolvedEntityType.type() +
+        "entityData=" + resolvedEntityType.name() +
         ", x=" + x +
         ", y=" + y +
         '}';

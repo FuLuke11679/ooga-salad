@@ -27,9 +27,9 @@ public class CollisionRule {
    * rule specifies the types and modes of the two entities involved in the collision, as well as
    * the events triggered for each entity upon collision.
    *
-   * @param entityTypeA the type of the first entity involved in the collision
+   * @param entityTypeA the name of the first entity involved in the collision
    * @param modeA       the mode of the first entity during the collision
-   * @param entityTypeB the type of the second entity involved in the collision
+   * @param entityTypeB the name of the second entity involved in the collision
    * @param modeB       the mode of the second entity during the collision
    * @param eventsA     a list of events triggered for the first entity upon collision
    * @param eventsB     a list of events triggered for the second entity upon collision
@@ -45,7 +45,7 @@ public class CollisionRule {
   }
 
   /**
-   * Returns the type of the first entity involved in the collision.
+   * Returns the name of the first entity involved in the collision.
    *
    * @return the string identifier for entity A
    */
@@ -54,7 +54,7 @@ public class CollisionRule {
   }
 
   /**
-   * Sets the type of the first entity involved in the collision.
+   * Sets the name of the first entity involved in the collision.
    *
    * @param entityTypeA the string identifier for entity A
    */
@@ -81,7 +81,7 @@ public class CollisionRule {
   }
 
   /**
-   * Returns the type of the second entity involved in the collision.
+   * Returns the name of the second entity involved in the collision.
    *
    * @return the string identifier for entity B
    */
@@ -90,7 +90,7 @@ public class CollisionRule {
   }
 
   /**
-   * Sets the type of the second entity involved in the collision.
+   * Sets the name of the second entity involved in the collision.
    *
    * @param entityTypeB the string identifier for entity B
    */

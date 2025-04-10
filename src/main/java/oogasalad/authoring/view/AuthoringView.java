@@ -52,7 +52,7 @@ public class AuthoringView extends BorderPane {
   }
 
   /**
-   * Returns the {@link EntityEditorView}, which provides controls for editing a selected entity type.
+   * Returns the {@link EntityEditorView}, which provides controls for editing a selected entity name.
    *
    * @return the entity editor view component
    */

@@ -2,7 +2,7 @@ package oogasalad.player.model.movement.targetcalculation;
 
 import java.lang.reflect.Constructor;
 import java.util.Map;
-import oogasalad.engine.model.ControlType;
+import oogasalad.engine.newconfig.model.ControlType;
 import oogasalad.engine.model.EntityPlacement;
 import oogasalad.engine.model.GameMap;
 import oogasalad.player.model.exceptions.TargetStrategyException;
@@ -18,14 +18,14 @@ public class TargetStrategyFactory {
       "oogasalad.player.model.movement.targetcalculation.";
 
   /**
-   * Factory method to create a TargetStrategy based on the control type of the given
+   * Factory method to create a TargetStrategy based on the control name of the given
    * EntityPlacement.
    *
    * @param placement the EntityPlacement object containing information about the entity and its
-   *                  control type
+   *                  control name
    * @param gameMap   the GameMap object representing the current state of the game
-   * @return a TargetStrategy instance corresponding to the control type of the entity
-   * @throws TargetStrategyException if the control type of the entity is unknown or unsupported
+   * @return a TargetStrategy instance corresponding to the control name of the entity
+   * @throws TargetStrategyException if the control name of the entity is unknown or unsupported
    */
   public static TargetStrategy createTargetStrategy(EntityPlacement placement, GameMap gameMap)
       throws TargetStrategyException {
@@ -41,7 +41,7 @@ public class TargetStrategyFactory {
       return (TargetStrategy) constructor.newInstance(gameMap, controlConfig);
     } catch (Exception e) {
       throw new TargetStrategyException(
-          "Failed to create strategy for control type: " + controlType, e);
+          "Failed to create strategy for control name: " + controlType, e);
     }
   }
 

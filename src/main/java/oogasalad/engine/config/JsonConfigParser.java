@@ -82,12 +82,12 @@ public class JsonConfigParser implements ConfigParser {
 
   public void resolveEntityTypes(ConfigModel config) {
     Map<String, EntityType> typeMap = config.entityTypes().stream()
-        .collect(Collectors.toMap(EntityType::type, Function.identity()));
+        .collect(Collectors.toMap(EntityType::name, Function.identity()));
 
     for (EntityPlacement placement : config.entityPlacements()) {
       EntityType matchedType = typeMap.get(placement.getTypeString());
       if (matchedType == null) {
-        throw new IllegalArgumentException("Unknown entity type: " + placement.getType());
+        throw new IllegalArgumentException("Unknown entity name: " + placement.getType());
       }
       placement.setResolvedEntityType(matchedType);
     }

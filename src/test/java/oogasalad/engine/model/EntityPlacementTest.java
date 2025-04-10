@@ -28,7 +28,7 @@ public class EntityPlacementTest {
     EntityType newEntityType = new EntityType("Player", "AI", "Damage", null, null, null);
     testPlacement.setResolvedEntityType(newEntityType);
     assertEquals(newEntityType, testPlacement.getType());
-    assertEquals("Player", testPlacement.getType().type());
+    assertEquals("Player", testPlacement.getType().name());
   }
 
   @Test

@@ -143,7 +143,7 @@ public class MainController {
           .collect(Collectors.toMap(EntityMapping::getId, EntityMapping::getEntity));
 
       Map<String, EntityType> templateMap = fullConfigModel.entityTypes().stream()
-          .collect(Collectors.toMap(e -> e.type().toLowerCase(), Function.identity()));
+          .collect(Collectors.toMap(e -> e.name().toLowerCase(), Function.identity()));
 
       TileMapParser parser = new TileMapParser(idToEntityType);
       parser.parseTiles(layout, getInputManager(), nextMap, templateMap);

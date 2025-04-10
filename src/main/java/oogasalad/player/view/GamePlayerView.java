@@ -5,7 +5,6 @@ import static oogasalad.engine.config.GameConfig.WIDTH;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import javafx.scene.control.Label;
 import javafx.scene.layout.StackPane;
 import oogasalad.engine.LoggingManager;
 import oogasalad.engine.config.ConfigException;
@@ -108,7 +107,7 @@ public class GamePlayerView extends StackPane {
         .collect(Collectors.toMap(EntityMapping::getId, EntityMapping::getEntity));
 
     Map<String, EntityType> templateMap = configModel.entityTypes().stream()
-        .collect(Collectors.toMap(e -> e.type().toLowerCase(), Function.identity()));
+        .collect(Collectors.toMap(e -> e.name().toLowerCase(), Function.identity()));
 
     TileMapParser parser = new TileMapParser(idToEntityType);
     parser.parseTiles(layout, myMainController.getInputManager(), gameMap, templateMap);

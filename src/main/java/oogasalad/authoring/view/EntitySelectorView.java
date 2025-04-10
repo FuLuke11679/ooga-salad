@@ -59,7 +59,7 @@ public class EntitySelectorView extends VBox {
   }
 
   /**
-   * Refresh the grid of entity type tiles.
+   * Refresh the grid of entity name tiles.
    *
    * @param entityTypes list of types to display
    */
@@ -89,7 +89,7 @@ public class EntitySelectorView extends VBox {
 
     // Click to open in EntityEditor
     tile.setOnMouseClicked(e -> {
-      controller.selectEntityType(type.type());
+      controller.selectEntityType(type.name());
       highlightSelectedTile(tile);
     });
 
@@ -98,7 +98,7 @@ public class EntitySelectorView extends VBox {
       Dragboard db = tile.startDragAndDrop(TransferMode.COPY);
       @SuppressWarnings("PMD.LooseCoupling")
       ClipboardContent content = new ClipboardContent();
-      content.putString(type.type());
+      content.putString(type.name());
       db.setContent(content);
       e.consume();
     });

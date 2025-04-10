@@ -19,7 +19,7 @@ import oogasalad.player.model.exceptions.TargetStrategyException;
  *   <li>Validation of configuration parameters to ensure proper initialization.</li>
  *   <li>Calculation of target positions based on the entity's direction and a configurable
  *       number of tiles ahead.</li>
- *   <li>Fallback behavior when no entity of the specified type is found on the game map.</li>
+ *   <li>Fallback behavior when no entity of the specified name is found on the game map.</li>
  * </ul>
  *
  * <p>Example usage:</p>
@@ -53,7 +53,7 @@ public class TargetAheadOfEntityStrategy implements TargetStrategy {
    *
    * @param gameMap        the game map used to determine the positions of entities and tiles
    * @param strategyConfig a map containing configuration parameters for the strategy, including the
-   *                       target type and the number of tiles ahead to consider
+   *                       target name and the number of tiles ahead to consider
    * @throws IllegalArgumentException if the strategyConfig is invalid or missing required
    *                                  parameters
    */

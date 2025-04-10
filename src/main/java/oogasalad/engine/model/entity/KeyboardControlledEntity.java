@@ -71,7 +71,7 @@ public class KeyboardControlledEntity extends Entity {
 
   private boolean checkNoWall(int x, int y) {
     return gameMap.getEntityAt(x, y)
-        .filter(entity -> entity.getEntityPlacement().getType().type().equals("Wall"))
+        .filter(entity -> entity.getEntityPlacement().getType().name().equals("Wall"))
         .isEmpty();
   }
 }

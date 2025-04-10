@@ -32,11 +32,11 @@ import oogasalad.player.model.exceptions.TargetStrategyException;
 class TargetStrategyHelperMethods {
 
   /**
-   * Finds the first entity of a specified type within the given game map.
+   * Finds the first entity of a specified name within the given game map.
    *
    * @param gameMap   the game map to search through
-   * @param targetType the type of entity to search for, specified as a string
-   * @return an {@code Optional} containing the first entity of the specified type if found,
+   * @param targetType the name of entity to search for, specified as a string
+   * @return an {@code Optional} containing the first entity of the specified name if found,
    *         or an empty {@code Optional} if no such entity exists
    */
   static Optional<Entity> findFirstEntityOfType(GameMap gameMap, String targetType) {
@@ -63,7 +63,7 @@ class TargetStrategyHelperMethods {
    static String validateAndGetTargetType(Map<String, Object> strategyConfig) {
     final String TARGET_TYPE_KEY = "targetType";
     if (!strategyConfig.containsKey(TARGET_TYPE_KEY) || strategyConfig.get(TARGET_TYPE_KEY) == null) {
-      throw new TargetStrategyException("Target type is required");
+      throw new TargetStrategyException("Target name is required");
     }
 
     return strategyConfig.get("targetType").toString();

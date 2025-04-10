@@ -7,6 +7,7 @@ import oogasalad.engine.model.EntityType;
 import oogasalad.engine.config.ModeConfig;
 
 import java.util.*;
+import oogasalad.engine.newconfig.model.ControlType;
 
 /**
  * Coordinates updates between the {@link AuthoringModel} and {@link AuthoringView}. This controller
@@ -43,15 +44,17 @@ public class AuthoringController {
 
   /**
    * Creates a new {@link EntityType} with a default mode and registers it in the model. Updates the
-   * entity selector and opens the entity editor for the newly created type.
+   * entity selector and opens the entity editor for the newly created name.
    * <p>
    * Triggered when the user clicks the "+ Add Entity Type" button.
    * </p>
    */
   public void createNewEntityType() {
     String newTypeName = "NewEntity" + UUID.randomUUID().toString().substring(0, 4);
-    EntityType newType = new EntityType(newTypeName, "", "", defaultModeMap(), null, null);
-    // TODO: update this to include all required fields such as control type and effect type instead of providing null.
+    //Fix this: Right now makes everything same controltype
+    ControlType newControlType = new ControlType(newTypeName, null);
+    EntityType newType = new EntityType(newTypeName, newControlType, "", defaultModeMap(), null, null, 0);
+    // TODO: update this to include all required fields such as control name and effect name instead of providing null.
     model.addEntityType(newType);
 
     selectedType = newType;
@@ -66,7 +69,7 @@ public class AuthoringController {
    * Triggered when a tile is clicked in the EntitySelectorView.
    * </p>
    *
-   * @param typeName the string name of the selected entity type
+   * @param typeName the string name of the selected entity name
    */
   public void selectEntityType(String typeName) {
     model.findEntityType(typeName).ifPresent(type -> {
@@ -76,11 +79,11 @@ public class AuthoringController {
   }
 
   /**
-   * Places a new instance of an entity on the canvas at the given coordinates. If the given type
+   * Places a new instance of an entity on the canvas at the given coordinates. If the given name
    * name is valid, a new {@link EntityPlacement} is created, added to the current level, and
    * rendered visually.
    *
-   * @param typeName the name of the entity type being placed
+   * @param typeName the name of the entity name being placed
    * @param x        the X-coordinate of the placement (in pixels)
    * @param y        the Y-coordinate of the placement (in pixels)
    */
