@@ -2,6 +2,7 @@ package oogasalad.engine.model.api;
 
 import oogasalad.engine.input.GameInputManager;
 import oogasalad.engine.model.EntityPlacement;
+import oogasalad.engine.model.EntityType;
 import oogasalad.engine.model.GameMap;
 import oogasalad.engine.model.entity.BasicEntity;
 import oogasalad.engine.model.entity.BfsEntity;
@@ -18,16 +19,19 @@ public class EntityFactory {
   /**
    * Create an entity with the provided parameters.
    *
-   * @param data The entity data for the entity that you wish to create.
+   * @param input    The input manager
+   * @param data     The entity placement containing config and position
+   * @param gameMap  The game map to place into
    * @return An Entity object.
-   * @see Entity
    */
   public static Entity createEntity(GameInputManager input, EntityPlacement data, GameMap gameMap) {
-    String controlType = data.getType().controlType();
+    EntityType type = data.getType();
+    String controlType = type.controlType() != null ? type.controlType().controlType() : null;
 
-    if (isBasicEntity(controlType)) {
+    if (controlType == null || controlType.equalsIgnoreCase("none")) {
       return new BasicEntity(data);
     }
+
     return createControlledEntity(controlType.toLowerCase(), input, data, gameMap);
   }
 
@@ -42,7 +46,7 @@ public class EntityFactory {
     return switch (controlType) {
       case "keyboard" -> new KeyboardControlledEntity(input, data, gameMap);
       case "targetentity", "targetaheadofentity" -> new BfsEntity(data, gameMap);
-      default -> throw new IllegalArgumentException("Unknown entity: " + controlType);
+      default -> throw new IllegalArgumentException("Unknown control type: " + controlType);
     };
   }
 }

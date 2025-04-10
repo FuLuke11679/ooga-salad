@@ -3,74 +3,83 @@ package oogasalad.engine.config;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.File;
 import java.io.IOException;
-import java.util.Map;
+import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import oogasalad.engine.config.api.ConfigParser;
-import oogasalad.engine.model.EntityPlacement;
-import oogasalad.engine.model.EntityType;
+import oogasalad.engine.model.*;
+import oogasalad.engine.newconfig.model.Level;
 
-/**
- * The {@code JsonConfigParser} class is responsible for parsing configuration files in JSON format
- * and converting them into {@link ConfigModel} objects. It uses the Jackson {@link ObjectMapper}
- * for JSON deserialization.
- *
- * <p>This class implements the {@link ConfigParser} interface and provides a method to load a
- * configuration from a file.
- *
- * <p>Example usage:
- *
- * <pre>
- * JsonConfigParser parser = new JsonConfigParser();
- * ConfigModel config = parser.loadFromFile("path/to/config.json");
- * </pre>
- *
- * @author Will He
- * @see ConfigParser
- * @see ConfigModel
- */
 public class JsonConfigParser implements ConfigParser {
 
-  private final ObjectMapper mapper;
+  private static final String DATA_PATH = "data/games/BasicPacMan/";
+  private final ObjectMapper mapper = new ObjectMapper();
 
-  /**
-   * Constructs a new {@code JsonConfigParser} instance. Initializes the Jackson {@code ObjectMapper}
-   * used for JSON deserialization.
-   */
-  public JsonConfigParser() {
-    this.mapper = new ObjectMapper();
-  }
-
-  /**
-   * Loads a {@link ConfigModel} from a JSON file at the specified file path.
-   *
-   * <p>After deserializing the file, this method also resolves the entity types of each
-   * {@link EntityPlacement} by matching their type strings to defined {@link EntityType}s.
-   *
-   * @param filepath the path to the JSON configuration file to be loaded
-   * @return the fully populated {@link ConfigModel} object
-   * @throws ConfigException if the file is missing or cannot be parsed correctly
-   */
+  @Override
   public ConfigModel loadFromFile(String filepath) throws ConfigException {
     try {
-      ConfigModel model = mapper.readValue(new File(filepath), ConfigModel.class);
-      resolveEntityTypes(model);
-      return model;
+      // Step 1: Load the master config
+      File file = new File(filepath);
+      GameMasterFile masterConfig = mapper.readValue(file, GameMasterFile.class);
+
+      // Step 2: Load all entity types (core/entities/*.json or however you handle this)
+      List<EntityType> entityTypes = loadAllEntityTypes();
+
+      // Step 3: Resolve entity placements per level
+      List<Tiles> levelTiles = new ArrayList<>();
+      List<EntityMapping> allMappings = new ArrayList<>();
+
+      for (Level level : masterConfig.levels()) {
+        String levelFile = "data/games/BasicPacMan/core/maps/" + level.levelMap() + ".json";
+        LevelFile levelData = mapper.readValue(new File(levelFile), LevelFile.class);
+
+        String[] layout = levelData.getLayout().toArray(new String[0]);
+        List<EntityMapping> entityMappings = levelData.getEntityMappings();
+
+        levelTiles.add(new Tiles(layout));
+        allMappings.addAll(entityMappings); // You could also store per-level if needed
+      }
+
+      return new ConfigModel(
+          masterConfig.metadata(),
+          masterConfig.defaultSettings(),
+          entityTypes,
+          new ArrayList<>(), // Empty placements — handled at runtime via TileMapParser
+          new ArrayList<>(), // CollisionRules
+          masterConfig.defaultSettings().winCondition(),
+          levelTiles,
+          allMappings
+      );
+
     } catch (IOException e) {
       throw new ConfigException("Failed to parse config file: " + filepath, e);
     }
   }
 
-  /**
-   * Resolves entity types for all {@link EntityPlacement}s in the given configuration by
-   * matching their type strings to the list of defined {@link EntityType}s.
-   *
-   * <p>This method updates each {@code EntityPlacement} with the corresponding resolved
-   * {@code EntityType}. If a placement refers to an undefined type, an exception is thrown.
-   *
-   * @param config the {@link ConfigModel} whose placements need to be resolved
-   * @throws IllegalArgumentException if a referenced entity type is not found
-   */
+  private List<EntityType> loadAllEntityTypes() {
+    List<EntityType> types = new ArrayList<>();
+    File entityFolder = new File("data/games/BasicPacMan/core/entities");
+
+    if (!entityFolder.exists() || !entityFolder.isDirectory()) {
+      System.out.println("Entity folder not found!");
+      return types;
+    }
+
+    for (File file : Objects.requireNonNull(entityFolder.listFiles())) {
+      if (file.getName().endsWith(".json")) {
+        try {
+          EntityTypeWrapper wrapper = mapper.readValue(file, EntityTypeWrapper.class);
+          types.add(wrapper.getEntityType());
+        } catch (IOException e) {
+          System.out.println("Failed to load entity: " + file.getName());
+          e.printStackTrace();
+        }
+      }
+    }
+
+    return types;
+  }
+
   public void resolveEntityTypes(ConfigModel config) {
     Map<String, EntityType> typeMap = config.entityTypes().stream()
         .collect(Collectors.toMap(EntityType::type, Function.identity()));

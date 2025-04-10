@@ -45,8 +45,10 @@ public class GameScreenView extends VBox {
         String.format(LanguageManager.getMessage("LIVES_LABEL"), gameState.getLives()));
     HBox hudContainer = new HBox(scoreLabel, livesLabel);
     hudContainer.getStyleClass().add("hud-container");
+    //TODO: Hardcoded for now
+    int levelIndex = 1; // or controller.getCurrentLevelIndex()
+    GamePlayerView gamePlayerView = new GamePlayerView(controller, gameState, levelIndex);
 
-    GamePlayerView gamePlayerView = new GamePlayerView(controller, gameState);
 
     this.getChildren().add(hudContainer);
     this.getChildren().add(gamePlayerView);

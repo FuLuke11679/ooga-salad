@@ -3,6 +3,7 @@ package oogasalad.engine.model;
 import java.util.List;
 import java.util.Map;
 import oogasalad.engine.config.ModeConfig;
+import oogasalad.engine.newconfig.model.ControlType;
 
 /**
  * A record storing key information about an Entity type. This record maps the string type name of
@@ -10,11 +11,11 @@ import oogasalad.engine.config.ModeConfig;
  *
  * @author Will He, Owen Jennings
  */
-public record EntityType(String type,
-                         String controlType,
-                         String effect,
-                         Map<String, ModeConfig> modes,
-                         List<String> blocks,
-                         Map<String, Object> strategyConfig) {
-
-}
+public record EntityType(
+    String type,
+    ControlType controlType,  // now uses full config
+    String effect,
+    Map<String, ModeConfig> modes,
+    List<String> blocks,
+    Map<String, Object> strategyConfig
+) {}

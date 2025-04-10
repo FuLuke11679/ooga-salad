@@ -1,6 +1,8 @@
 package oogasalad.engine.newconfig.model;
 
+import java.util.Map;
+
 public record ControlType(
     String controlType,
-    ControlTypeConfig controlTypeConfig
+    Map<String, Object> controlTypeConfig
 ) {}

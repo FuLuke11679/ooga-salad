@@ -15,6 +15,8 @@ public record GameSettings(double gameSpeed,
                            int initialScore,
                            String edgePolicy,
                            int width,
-                           int height) {
+                           int height,
+                           String winCondition,
+                           String scoreStrategy) {
 
 }

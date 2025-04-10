@@ -6,79 +6,67 @@ import oogasalad.engine.input.GameInputManager;
 import oogasalad.engine.model.EntityPlacement;
 import oogasalad.engine.model.EntityType;
 import oogasalad.engine.model.GameMap;
-import oogasalad.engine.model.entity.Entity;
 import oogasalad.engine.model.api.EntityFactory;
+import oogasalad.engine.model.entity.Entity;
 import oogasalad.engine.model.exceptions.InvalidPositionException;
 
 /**
- * Parses a tile layout into entities using templates and adds them to the GameMap.
+ * The {@code TileMapParser} class is responsible for converting a tile-based layout from a config
+ * file into concrete game entities and placing them on the GameMap.
+ *
+ * <p>This class uses numeric tile identifiers defined in a layout array and matches them to
+ * {@code EntityType} instances using a provided entity mapping.</p>
+ *
+ * <p>Example usage:
+ * <pre>
+ * TileMapParser parser = new TileMapParser(idToTypeMap);
+ * parser.parseTiles(layout, inputManager, gameMap, entityTypes);
+ * </pre>
+ * </p>
+ *
+ * @author Luke Fu
  */
 public class TileMapParser {
 
-  private final Map<Character, String> tileToEntityType;
+  private final Map<Integer, String> idToEntityType;
 
   /**
-   * Creates a parser with default symbol-to-entity mappings.
+   * Constructs a TileMapParser using the given mapping from tile ID to entity type name.
+   *
+   * @param idToEntityType a map of tile ID (as defined in the layout) to entity type names
    */
-  public TileMapParser() {
-    tileToEntityType = new HashMap<>();
-    tileToEntityType.put('#', "Wall");
-    tileToEntityType.put('.', "Dot");
-    tileToEntityType.put('O', "Tunnel");
+  public TileMapParser(Map<Integer, String> idToEntityType) {
+    this.idToEntityType = idToEntityType;
   }
 
   /**
-   * Parses a tile layout and populates the GameMap with entities.
+   * Parses the tile layout and adds corresponding entities to the GameMap.
    *
-   * @param layout    tile map string array
-   * @param input     input manager
-   * @param map       game map to populate
-   * @param templates map of entity type → entity data templates
-   * @throws InvalidPositionException if entity cannot be added
+   * @param layout     the tile layout as a string array of space-separated integers
+   * @param input      the input manager for handling player control
+   * @param gameMap    the GameMap to populate with entities
+   * @param entityTypes map of lowercase entity type name to corresponding EntityType
+   * @throws InvalidPositionException if an entity cannot be added to the map
    */
-  public void parseTiles(String[] layout, GameInputManager input, GameMap map,
-      Map<String, EntityPlacement> templates)
-      throws InvalidPositionException {
+  public void parseTiles(String[] layout,
+      GameInputManager input,
+      GameMap gameMap,
+      Map<String, EntityType> entityTypes) throws InvalidPositionException {
 
     for (int y = 0; y < layout.length; y++) {
-      parseRow(layout[y], y, input, map, templates);
+      String[] row = layout[y].trim().split(" ");
+      for (int x = 0; x < row.length; x++) {
+        int id = Integer.parseInt(row[x]);
+        String typeName = idToEntityType.get(id);
+        if (typeName == null) continue;
+
+        EntityType type = entityTypes.get(typeName.toLowerCase());
+        if (type == null) continue;
+
+        EntityPlacement placement = new EntityPlacement(type, x, y, "Default");
+        Entity entity = EntityFactory.createEntity(input, placement, gameMap);
+        gameMap.addEntity(entity);
+      }
     }
-  }
-
-  private void parseRow(String row, int y, GameInputManager input, GameMap map,
-      Map<String, EntityPlacement> templates)
-      throws InvalidPositionException {
-    for (int x = 0; x < row.length(); x++) {
-      char symbol = row.charAt(x);
-      createEntityFromTile(symbol, x, y, input, map, templates);
-    }
-  }
-
-  private void createEntityFromTile(char symbol, int x, int y, GameInputManager input, GameMap map,
-      Map<String, EntityPlacement> templates) throws InvalidPositionException {
-    String type = tileToEntityType.get(symbol);
-    if (type == null) {
-      return;
-    }
-
-    EntityPlacement template = templates.get(type);
-    if (template == null) {
-      return;
-    }
-
-    EntityPlacement clone = cloneWithPosition(template, x, y);
-    Entity entity = EntityFactory.createEntity(input, clone, map);
-    map.addEntity(entity);
-  }
-
-  private EntityPlacement cloneWithPosition(EntityPlacement template, int x, int y) {
-    EntityPlacement data = new EntityPlacement(template.getType(), x, y, "Default");
-    data.setResolvedEntityType(template.getType());
-    data.setMode(template.getMode());
-    EntityType cloneType = new EntityType(data.getType().type(), template.getType().controlType(),
-        data.getType().effect(), data.getType().modes(), data.getType()
-        .blocks(), data.getType().strategyConfig());
-    data.setResolvedEntityType(cloneType);
-    return data;
   }
 }

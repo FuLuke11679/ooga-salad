@@ -37,7 +37,7 @@ public class AuthoringModel {
   public AuthoringModel() {
     this.entityTypeMap = new LinkedHashMap<>();
     this.levels = new ArrayList<>();
-    this.defaultSettings = new GameSettings(1.0, 3, 0, "EDGE", 10, 10);
+    this.defaultSettings = new GameSettings(1.0, 3, 0, "EDGE", 10, 10, "SurviveForTime(60)", "Cumulative");
   }
 
   /**

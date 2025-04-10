@@ -2,6 +2,7 @@ package oogasalad.player.model.movement.targetcalculation;
 
 import java.lang.reflect.Constructor;
 import java.util.Map;
+import oogasalad.engine.model.ControlType;
 import oogasalad.engine.model.EntityPlacement;
 import oogasalad.engine.model.GameMap;
 import oogasalad.player.model.exceptions.TargetStrategyException;
@@ -13,8 +14,8 @@ import oogasalad.player.model.exceptions.TargetStrategyException;
  */
 public class TargetStrategyFactory {
 
-  private static final String STRATEGY_PACKAGE
-      = "oogasalad.player.model.movement.targetcalculation.";
+  private static final String STRATEGY_PACKAGE =
+      "oogasalad.player.model.movement.targetcalculation.";
 
   /**
    * Factory method to create a TargetStrategy based on the control type of the given
@@ -28,23 +29,24 @@ public class TargetStrategyFactory {
    */
   public static TargetStrategy createTargetStrategy(EntityPlacement placement, GameMap gameMap)
       throws TargetStrategyException {
-    String controlType = placement.getType().controlType();
+    ControlType control = placement.getType().controlType();
+    String controlType = control.controlType();
+    Map<String, Object> controlConfig = control.controlTypeConfig();
+
     String className = STRATEGY_PACKAGE + capitalize(controlType) + "Strategy";
 
     try {
       Class<?> clazz = Class.forName(className);
       Constructor<?> constructor = clazz.getConstructor(GameMap.class, Map.class);
-      return (TargetStrategy) constructor.newInstance(gameMap,
-          placement.getType().strategyConfig());
+      return (TargetStrategy) constructor.newInstance(gameMap, controlConfig);
     } catch (Exception e) {
       throw new TargetStrategyException(
           "Failed to create strategy for control type: " + controlType, e);
     }
   }
 
-  // made by chatGPT
   private static String capitalize(String input) {
-    String[] parts = input.split("(?=[A-Z])|_|\\s+"); // split camelCase, snake_case, or spaces
+    String[] parts = input.split("(?=[A-Z])|_|\\s+");
     StringBuilder sb = new StringBuilder();
     for (String part : parts) {
       if (!part.isEmpty()) {

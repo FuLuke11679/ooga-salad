@@ -6,5 +6,5 @@ package oogasalad.engine.model;
  *
  * @author Will He, Owen Jennings
  */
-public record MetaData(String title, String author, String description) {
+public record MetaData(String gameTitle, String author, String gameDescription) {
 }

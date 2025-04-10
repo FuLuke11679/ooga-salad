@@ -1,15 +1,26 @@
 package oogasalad.engine.controller;
 
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import javafx.scene.Group;
 import javafx.stage.Stage;
 import oogasalad.authoring.controller.AuthoringController;
 import oogasalad.authoring.model.AuthoringModel;
 import oogasalad.authoring.view.AuthoringView;
 import oogasalad.engine.LoggingManager;
+import oogasalad.engine.config.ConfigModel;
+import oogasalad.engine.config.EntityMapping;
+import oogasalad.engine.config.TileMapParser;
 import oogasalad.engine.input.GameInputManager;
+import oogasalad.engine.model.EntityType;
+import oogasalad.engine.model.GameMap;
+import oogasalad.engine.model.GameState;
 import oogasalad.engine.model.GameStateImpl;
+import oogasalad.engine.model.api.GameMapFactory;
 import oogasalad.engine.view.SplashScreenView;
 import oogasalad.player.view.GameScreenView;
+import oogasalad.player.view.GameView;
 
 /**
  * The main controller of the game engine. This class controls the interactions between the model
@@ -23,6 +34,8 @@ public class MainController {
   private final Stage myStage;
   private final GameInputManager myInputManager;
   private final GameStateImpl myGameState;
+  private int currentLevelIndex = 1;
+  private ConfigModel fullConfigModel;
   private SplashScreenView mySplashScreenView = null;
   private GameScreenView myGameScreenView = null;
   private AuthoringView myAuthoringView = null;
@@ -107,5 +120,43 @@ public class MainController {
    */
   public GameInputManager getInputManager() {
     return myInputManager;
+  }
+
+  public void setConfigModel(ConfigModel configModel) {
+    this.fullConfigModel = configModel;
+  }
+
+  public int getCurrentLevelIndex() {
+    return currentLevelIndex;
+  }
+  public void loadNextLevel() {
+    currentLevelIndex++;
+    if (currentLevelIndex >= fullConfigModel.tiles().size()) {
+      System.out.println("No more levels to load.");
+      return;
+    }
+    try {
+      GameMap nextMap = GameMapFactory.createGameMap(getInputManager(), fullConfigModel);
+      String[] layout = fullConfigModel.tiles().get(currentLevelIndex).getLayout();
+
+      Map<Integer, String> idToEntityType = fullConfigModel.entityMappings().stream()
+          .collect(Collectors.toMap(EntityMapping::getId, EntityMapping::getEntity));
+
+      Map<String, EntityType> templateMap = fullConfigModel.entityTypes().stream()
+          .collect(Collectors.toMap(e -> e.type().toLowerCase(), Function.identity()));
+
+      TileMapParser parser = new TileMapParser(idToEntityType);
+      parser.parseTiles(layout, getInputManager(), nextMap, templateMap);
+
+      GameView newView = new GameView(nextMap, getGameState());
+      // TODO: replace old view in scene graph
+
+    } catch (Exception e) {
+      e.printStackTrace();
+    }
+  }
+
+  private GameState getGameState() {
+    return myGameState;
   }
 }

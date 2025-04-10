@@ -31,6 +31,7 @@ public record ConfigModel(MetaData metadata,
                           List<EntityPlacement> entityPlacements,
                           List<CollisionRule> collisionRules,
                           String winCondition,
-                          List<Tiles> tiles) {
+                          List<Tiles> tiles,
+                          List<EntityMapping> entityMappings) {
 
 }
