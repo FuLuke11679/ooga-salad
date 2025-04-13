@@ -1,6 +1,8 @@
 package oogasalad.authoring.view;
 
 import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
@@ -8,12 +10,14 @@ import oogasalad.authoring.controller.AuthoringController;
 import oogasalad.engine.model.EntityType;
 
 import java.util.Map;
+import java.util.Optional;
+
 import oogasalad.engine.config.ModeConfig;
 
 /**
  * View for editing a selected EntityType.
  *
- * @author Will He, Ishan Madan
+ * @author Will He, Ishan Madan, Angela Predolac
  */
 public class EntityTypeEditorView {
 
@@ -24,6 +28,7 @@ public class EntityTypeEditorView {
   private final AuthoringController controller;
   private EntityType current;
   private Button addModeButton;
+  private Button deleteEntityButton;
 
   /**
    * Edit parameters for an entityType
@@ -47,12 +52,100 @@ public class EntityTypeEditorView {
     addModeButton = new Button("+ Add Mode");
     addModeButton.setOnAction(e -> openAddModeDialog());
 
+    deleteEntityButton = createDeleteEntityButton();
+
+    HBox headerBox = new HBox(10);
+    headerBox.setAlignment(Pos.CENTER_LEFT);
+
+    VBox typeBox = new VBox(5);
+    typeBox.getChildren().addAll(new Label("Entity Type:"), typeField);
+
+    headerBox.getChildren().addAll(typeBox, deleteEntityButton);
+    HBox.setHgrow(typeBox, Priority.ALWAYS);
+
     root.getChildren().addAll(
-        new Label("Entity Type:"), typeField,
-        new Label("Control Strategy:"), controlTypeBox,
-        new Label("Modes:"), modeList,
-        addModeButton
+            headerBox,
+            new Label("Control Strategy:"), controlTypeBox,
+            new Label("Modes:"), modeList,
+            addModeButton
     );
+  }
+
+  /**
+   * Creates a delete button with proper styling and event handling
+   *
+   * @return the configured delete button
+   */
+  private Button createDeleteEntityButton() {
+    Button deleteButton = new Button("Delete Entity");
+    deleteButton.getStyleClass().add("delete-button");
+    // Add a distinctive style for the delete button
+    deleteButton.setStyle("-fx-background-color: #ff5252; -fx-text-fill: white;");
+    deleteButton.setOnAction(e -> confirmAndDeleteEntity());
+    return deleteButton;
+  }
+
+  /**
+   * Shows confirmation dialog and deletes the entity if confirmed
+   */
+  private void confirmAndDeleteEntity() {
+    if (current == null) {
+      return;
+    }
+
+    String entityTypeName = current.type();
+    Alert confirmDialog = new Alert(Alert.AlertType.CONFIRMATION);
+    confirmDialog.setTitle("Delete Entity Type");
+    confirmDialog.setHeaderText("Delete Entity Type: " + entityTypeName);
+    confirmDialog.setContentText("Are you sure you want to delete this entity type? This will also remove all placed instances of this entity from all levels.");
+
+    Optional<ButtonType> result = confirmDialog.showAndWait();
+    if (result.isPresent() && result.get() == ButtonType.OK) {
+      deleteCurrentEntity();
+    }
+  }
+
+  /**
+   * Deletes the current entity type from the model
+   */
+  private void deleteCurrentEntity() {
+    if (current == null) {
+      return;
+    }
+
+    String entityTypeId = current.type();
+
+    // Delete the entity type from the model
+    boolean success = controller.getModel().removeEntityType(entityTypeId);
+
+    if (success) {
+      controller.updateEntitySelector();
+      controller.updateCanvas();
+
+      clearEditorView();
+
+      root.getParent().setVisible(false);
+
+      if (root.getParent() instanceof AnchorPane parentContainer) {
+        for (Node node : parentContainer.getChildren()) {
+          if (node != root) {
+            node.setVisible(true);
+          }
+        }
+      }
+    } else {
+      showError("Failed to delete entity type: " + entityTypeId);
+    }
+  }
+
+  /**
+   * Clears all fields in the editor view
+   */
+  private void clearEditorView() {
+    typeField.clear();
+    controlTypeBox.setValue(null);
+    modeList.getChildren().clear();
+    current = null;
   }
 
   /**

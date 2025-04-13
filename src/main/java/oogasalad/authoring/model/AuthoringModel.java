@@ -354,5 +354,47 @@ public class AuthoringModel {
     }
   }
 
+  /**
+   * Removes an entity type and all its placements from the game.
+   * This method removes the entity type from the global entity type map
+   * and removes all entity placements of this type from all levels.
+   *
+   * @param typeName the name of the entity type to remove
+   * @return true if the entity was removed, false if it wasn't found
+   */
+  public boolean removeEntityType(String typeName) {
+    if (typeName == null || !entityTypeMap.containsKey(typeName)) {
+      return false;
+    }
+
+    // Remove the entity type from the map
+    entityTypeMap.remove(typeName);
+
+    // Remove all placements of this entity type from all levels
+    for (LevelDraft level : levels) {
+      List<EntityPlacement> placementsToRemove = new ArrayList<>();
+
+      // Find all placements of this type
+      for (EntityPlacement placement : level.getEntityPlacements()) {
+        if (placement.getTypeString().equals(typeName)) {
+          placementsToRemove.add(placement);
+        }
+      }
+
+      // Remove the placements
+      level.getEntityPlacements().removeAll(placementsToRemove);
+    }
+
+    // Also remove any collision rules involving this entity type
+    List<CollisionRule> rulesToRemove = new ArrayList<>();
+    for (CollisionRule rule : collisionRules) {
+      if (rule.getEntityTypeA().equals(typeName) || rule.getEntityTypeB().equals(typeName)) {
+        rulesToRemove.add(rule);
+      }
+    }
+    collisionRules.removeAll(rulesToRemove);
+
+    return true;
+  }
 
 }

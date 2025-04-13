@@ -244,4 +244,17 @@ public class AuthoringController {
     }
   }
 
+  /**
+   * Clears the current entity selection in the UI.
+   * This method should be called after an entity type is deleted.
+   */
+  public void clearEntitySelection() {
+    view.getEntityEditorView().getRoot().setVisible(false);
+
+    view.getEntityPlacementView().setVisible(true);
+
+    updateEntitySelector();
+    updateCanvas();
+  }
+
 }
