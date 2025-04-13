@@ -1,5 +1,6 @@
 package oogasalad.authoring.view;
 
+import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -86,7 +87,8 @@ public class EntityTypeEditorView {
   }
 
   /**
-   * Shows confirmation dialog and deletes the entity if confirmed
+   * Deletes the current entity type from the model after confirmation.
+   * This method is called when the user clicks the delete button.
    */
   private void confirmAndDeleteEntity() {
     if (current == null) {
@@ -94,47 +96,81 @@ public class EntityTypeEditorView {
     }
 
     String entityTypeName = current.type();
-    Alert confirmDialog = new Alert(Alert.AlertType.CONFIRMATION);
-    confirmDialog.setTitle("Delete Entity Type");
-    confirmDialog.setHeaderText("Delete Entity Type: " + entityTypeName);
-    confirmDialog.setContentText("Are you sure you want to delete this entity type? This will also remove all placed instances of this entity from all levels.");
-
-    Optional<ButtonType> result = confirmDialog.showAndWait();
-    if (result.isPresent() && result.get() == ButtonType.OK) {
-      deleteCurrentEntity();
+    if (showDeleteConfirmationDialog(entityTypeName)) {
+      performEntityDeletion(entityTypeName);
     }
   }
 
   /**
-   * Deletes the current entity type from the model
+   * Shows a confirmation dialog for entity deletion.
+   *
+   * @param entityTypeName The name of the entity to delete
+   * @return true if the user confirmed deletion, false otherwise
    */
-  private void deleteCurrentEntity() {
-    if (current == null) {
-      return;
-    }
+  private boolean showDeleteConfirmationDialog(String entityTypeName) {
+    Alert confirmDialog = new Alert(Alert.AlertType.CONFIRMATION);
+    confirmDialog.setTitle("Delete Entity Type");
+    confirmDialog.setHeaderText("Delete Entity Type: " + entityTypeName);
+    confirmDialog.setContentText("Are you sure you want to delete this entity type? " +
+            "This will also remove all placed instances of this entity from all levels.");
 
-    String entityTypeId = current.type();
+    Optional<ButtonType> result = confirmDialog.showAndWait();
+    return result.isPresent() && result.get() == ButtonType.OK;
+  }
 
-    // Delete the entity type from the model
+  /**
+   * Performs the actual entity deletion and updates the UI.
+   *
+   * @param entityTypeId The ID of the entity type to delete
+   */
+  private void performEntityDeletion(String entityTypeId) {
     boolean success = controller.getModel().removeEntityType(entityTypeId);
 
     if (success) {
-      controller.updateEntitySelector();
-      controller.updateCanvas();
+      clearViewState();
+      updateUIAfterDeletion();
+    } else {
+      showError("Failed to delete entity type: " + entityTypeId);
+    }
+  }
 
-      clearEditorView();
+  /**
+   * Clears the internal state of the view.
+   */
+  private void clearViewState() {
+    clearEditorView();
+    current = null;
+  }
 
-      root.getParent().setVisible(false);
+  /**
+   * Updates the UI components after successful entity deletion.
+   */
+  private void updateUIAfterDeletion() {
+    // Hide this view immediately
+    root.setVisible(false);
 
-      if (root.getParent() instanceof AnchorPane parentContainer) {
-        for (Node node : parentContainer.getChildren()) {
+    // Find and update the parent container if present
+    updateParentContainer();
+
+    // Update UI components through the controller
+    controller.updateEntitySelector();
+    controller.updateCanvas();
+  }
+
+  /**
+   * Updates the parent container to show the appropriate views.
+   */
+  private void updateParentContainer() {
+    Parent parent = root.getParent();
+    if (parent instanceof AnchorPane) {
+      Platform.runLater(() -> {
+        // Show other views in the same container
+        for (Node node : ((AnchorPane) parent).getChildren()) {
           if (node != root) {
             node.setVisible(true);
           }
         }
-      }
-    } else {
-      showError("Failed to delete entity type: " + entityTypeId);
+      });
     }
   }
 
