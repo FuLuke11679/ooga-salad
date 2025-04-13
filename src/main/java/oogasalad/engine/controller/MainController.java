@@ -1,6 +1,7 @@
 package oogasalad.engine.controller;
 
 import javafx.scene.Group;
+import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import oogasalad.authoring.controller.AuthoringController;
 import oogasalad.authoring.model.AuthoringModel;
@@ -10,6 +11,7 @@ import oogasalad.engine.input.GameInputManager;
 import oogasalad.engine.model.GameStateImpl;
 import oogasalad.engine.view.SplashScreenView;
 import oogasalad.player.view.GameScreenView;
+import oogasalad.player.view.GameTypeSelectionFactory;
 
 /**
  * The main controller of the game engine. This class controls the interactions between the model
@@ -66,15 +68,6 @@ public class MainController {
   }
 
   /**
-   * Show the game player view if it is not already being displayed.
-   */
-  public void showGamePlayerView() {
-    myGameState.resetState();
-    myGameScreenView = new GameScreenView(this, myGameState);
-    myInputManager.getRoot().getChildren().add(myGameScreenView);
-  }
-
-  /**
    * Show the authoring environment view if not already displayed
    */
   public void showAuthoringView() {
@@ -105,4 +98,16 @@ public class MainController {
   public GameInputManager getInputManager() {
     return myInputManager;
   }
+
+  public void showGameTypeSelectionView() {
+    VBox view = GameTypeSelectionFactory.createView(this);
+    myRoot.getChildren().add(view);
+  }
+
+  public void startGameWithConfig(String configPath) {
+    myGameState.resetState();
+    GameScreenView gameScreenView = new GameScreenView(this, myGameState, configPath);
+    myInputManager.getRoot().getChildren().add(gameScreenView);
+  }
+
 }

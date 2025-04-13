@@ -76,7 +76,7 @@ public class SplashScreenView extends VBox {
 
   private void activateGamePlayerMode() {
     myMainController.hideSplashScreen();
-    myMainController.showGamePlayerView();
+    myMainController.showGameTypeSelectionView();
   }
 
   private void activateAuthoringMode() {

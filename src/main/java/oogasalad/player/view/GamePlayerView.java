@@ -29,7 +29,7 @@ public class GamePlayerView extends StackPane {
   /**
    * Create the Game Player View.
    */
-  public GamePlayerView(MainController controller, GameState gameState) {
+  public GamePlayerView(MainController controller, GameState gameState, String configPath) {
     super();
     myMainController = controller;
     myGameState = gameState;
@@ -37,19 +37,18 @@ public class GamePlayerView extends StackPane {
     this.setPrefWidth(WIDTH);
     this.getStyleClass().add("game-player-view");
 
-    createExampleMap();
+    createMapFromPath(configPath);
   }
 
-  private void createExampleMap() {
+  private void createMapFromPath(String configPath) {
     JsonConfigParser configParser = new JsonConfigParser();
     try {
-      myConfigModel = configParser.loadFromFile("data/games/BasicPacMan/gameConfig.json");
+      myConfigModel = configParser.loadFromFile(configPath);
     } catch (ConfigException e) {
       LoggingManager.LOGGER.warn("Failed to load configuration file: ", e);
     }
 
     GameMap gameMap = null;
-
     try {
       if (myConfigModel != null) {
         gameMap = GameMapFactory.createGameMap(myMainController.getInputManager(), myConfigModel);
@@ -63,7 +62,6 @@ public class GamePlayerView extends StackPane {
       this.getChildren().add(myGameView);
     }
   }
-
   /**
    * Returns privately stored GameView
    */

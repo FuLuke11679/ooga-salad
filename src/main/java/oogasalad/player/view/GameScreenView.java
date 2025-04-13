@@ -36,7 +36,7 @@ public class GameScreenView extends VBox {
    * @param controller The main controller for the player view.
    * @param gameState  The game state object for this current game.
    */
-  public GameScreenView(MainController controller, GameState gameState) {
+  public GameScreenView(MainController controller, GameState gameState, String configPath) {
     super();
     this.gameState = gameState;
     this.mainController = controller;
@@ -48,24 +48,22 @@ public class GameScreenView extends VBox {
     HBox hudContainer = new HBox(scoreLabel, livesLabel);
     hudContainer.getStyleClass().add("hud-container");
 
-    GamePlayerView gamePlayerView = new GamePlayerView(controller, gameState);
+    GamePlayerView gamePlayerView = new GamePlayerView(controller, gameState, configPath); // NEW
     HBox controlBox = getHBox(gamePlayerView);
 
     this.getChildren().addAll(hudContainer, controlBox, gamePlayerView);
     this.getStyleClass().add("game-screen-view");
     this.setPrefSize(WIDTH, HEIGHT);
 
-    // Store initial values
     lastScore = gameState.getScore();
     lastLives = gameState.getLives();
 
-    // Timeline to check for changes every 100ms
     Timeline hudUpdater = new Timeline(
-        new KeyFrame(Duration.millis(100), event -> checkAndUpdateHud())
-    );
+        new KeyFrame(Duration.millis(100), event -> checkAndUpdateHud()));
     hudUpdater.setCycleCount(Timeline.INDEFINITE);
     hudUpdater.play();
   }
+
 
   /**
    * Returns Horizontal Box With Pause and Play
