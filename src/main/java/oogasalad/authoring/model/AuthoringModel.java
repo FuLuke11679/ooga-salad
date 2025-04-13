@@ -363,38 +363,88 @@ public class AuthoringModel {
    * @return true if the entity was removed, false if it wasn't found
    */
   public boolean removeEntityType(String typeName) {
-    if (typeName == null || !entityTypeMap.containsKey(typeName)) {
+    if (!isValidEntityType(typeName)) {
       return false;
     }
 
     // Remove the entity type from the map
     entityTypeMap.remove(typeName);
 
-    // Remove all placements of this entity type from all levels
+    // Remove related entities and rules
+    removePlacementsOfType(typeName);
+    removeCollisionRulesForType(typeName);
+
+    return true;
+  }
+
+  /**
+   * Checks if the entity type is valid for removal.
+   *
+   * @param typeName the entity type name to check
+   * @return true if the entity type exists and is valid
+   */
+  private boolean isValidEntityType(String typeName) {
+    return typeName != null && entityTypeMap.containsKey(typeName);
+  }
+
+  /**
+   * Removes all entity placements of the specified type from all levels.
+   *
+   * @param typeName the entity type to remove placements for
+   */
+  private void removePlacementsOfType(String typeName) {
     for (LevelDraft level : levels) {
-      List<EntityPlacement> placementsToRemove = new ArrayList<>();
+      List<EntityPlacement> placements = level.getEntityPlacements();
+      List<EntityPlacement> placementsToRemove = findPlacementsOfType(placements, typeName);
+      placements.removeAll(placementsToRemove);
+    }
+  }
 
-      // Find all placements of this type
-      for (EntityPlacement placement : level.getEntityPlacements()) {
-        if (placement.getTypeString().equals(typeName)) {
-          placementsToRemove.add(placement);
-        }
+  /**
+   * Finds all placements of a specific entity type.
+   *
+   * @param placements the list of placements to search
+   * @param typeName the entity type to find
+   * @return a list of placements matching the type
+   */
+  private List<EntityPlacement> findPlacementsOfType(List<EntityPlacement> placements, String typeName) {
+    List<EntityPlacement> placementsToRemove = new ArrayList<>();
+
+    for (EntityPlacement placement : placements) {
+      if (placement.getTypeString().equals(typeName)) {
+        placementsToRemove.add(placement);
       }
-
-      // Remove the placements
-      level.getEntityPlacements().removeAll(placementsToRemove);
     }
 
-    // Also remove any collision rules involving this entity type
+    return placementsToRemove;
+  }
+
+  /**
+   * Removes all collision rules involving the specified entity type.
+   *
+   * @param typeName the entity type to remove collision rules for
+   */
+  private void removeCollisionRulesForType(String typeName) {
+    List<CollisionRule> rulesToRemove = findCollisionRulesForType(typeName);
+    collisionRules.removeAll(rulesToRemove);
+  }
+
+  /**
+   * Finds all collision rules involving a specific entity type.
+   *
+   * @param typeName the entity type to find rules for
+   * @return a list of collision rules involving the type
+   */
+  private List<CollisionRule> findCollisionRulesForType(String typeName) {
     List<CollisionRule> rulesToRemove = new ArrayList<>();
+
     for (CollisionRule rule : collisionRules) {
       if (rule.getEntityTypeA().equals(typeName) || rule.getEntityTypeB().equals(typeName)) {
         rulesToRemove.add(rule);
       }
     }
-    collisionRules.removeAll(rulesToRemove);
 
-    return true;
+    return rulesToRemove;
   }
 
 }
