@@ -88,7 +88,6 @@ public class EntityTypeEditorView {
 
   /**
    * Deletes the current entity type from the model after confirmation.
-   * This method is called when the user clicks the delete button.
    */
   private void confirmAndDeleteEntity() {
     if (current == null) {
@@ -96,18 +95,6 @@ public class EntityTypeEditorView {
     }
 
     String entityTypeName = current.type();
-    if (showDeleteConfirmationDialog(entityTypeName)) {
-      performEntityDeletion(entityTypeName);
-    }
-  }
-
-  /**
-   * Shows a confirmation dialog for entity deletion.
-   *
-   * @param entityTypeName The name of the entity to delete
-   * @return true if the user confirmed deletion, false otherwise
-   */
-  private boolean showDeleteConfirmationDialog(String entityTypeName) {
     Alert confirmDialog = new Alert(Alert.AlertType.CONFIRMATION);
     confirmDialog.setTitle("Delete Entity Type");
     confirmDialog.setHeaderText("Delete Entity Type: " + entityTypeName);
@@ -115,22 +102,59 @@ public class EntityTypeEditorView {
             "This will also remove all placed instances of this entity from all levels.");
 
     Optional<ButtonType> result = confirmDialog.showAndWait();
-    return result.isPresent() && result.get() == ButtonType.OK;
+    if (result.isPresent() && result.get() == ButtonType.OK) {
+      deleteCurrentEntity(entityTypeName);
+    }
   }
 
   /**
-   * Performs the actual entity deletion and updates the UI.
+   * Performs the actual entity type deletion.
    *
    * @param entityTypeId The ID of the entity type to delete
    */
-  private void performEntityDeletion(String entityTypeId) {
-    boolean success = controller.getModel().removeEntityType(entityTypeId);
+  private void deleteCurrentEntity(String entityTypeId) {
+    try {
+      // Step 1: Delete from model
+      boolean success = controller.getModel().removeEntityType(entityTypeId);
 
-    if (success) {
-      clearViewState();
-      updateUIAfterDeletion();
-    } else {
-      showError("Failed to delete entity type: " + entityTypeId);
+      if (success) {
+        // Step 2: Clear our state
+        current = null;
+        typeField.clear();
+        controlTypeBox.setValue(null);
+        modeList.getChildren().clear();
+
+        // Step 3: Force this view to be hidden - BEFORE updating other UI components
+        Platform.runLater(() -> {
+          root.setVisible(false);
+
+          // Step 4: Make sure any entity placement view is visible instead
+          if (root.getParent() instanceof AnchorPane parentContainer) {
+            for (Node node : parentContainer.getChildren()) {
+              if (node != root) {
+                node.setVisible(true);
+              }
+            }
+          }
+
+          // Step 5: Update UI components through the controller
+          controller.handleEntityTypeDeleted(entityTypeId);
+
+          // Step 6: Print confirmation to help debugging
+          System.out.println("Entity type '" + entityTypeId + "' successfully deleted and UI updated");
+        });
+      } else {
+        Alert alert = new Alert(Alert.AlertType.ERROR,
+                "Failed to delete entity type: " + entityTypeId, ButtonType.OK);
+        alert.showAndWait();
+      }
+    } catch (Exception e) {
+      System.err.println("Error during entity deletion: " + e.getMessage());
+      e.printStackTrace();
+
+      Alert alert = new Alert(Alert.AlertType.ERROR,
+              "Error during deletion: " + e.getMessage(), ButtonType.OK);
+      alert.showAndWait();
     }
   }
 

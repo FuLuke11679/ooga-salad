@@ -363,16 +363,41 @@ public class AuthoringModel {
    * @return true if the entity was removed, false if it wasn't found
    */
   public boolean removeEntityType(String typeName) {
-    if (!isValidEntityType(typeName)) {
+    if (typeName == null || !entityTypeMap.containsKey(typeName)) {
       return false;
     }
 
     // Remove the entity type from the map
     entityTypeMap.remove(typeName);
 
-    // Remove related entities and rules
-    removePlacementsOfType(typeName);
-    removeCollisionRulesForType(typeName);
+    // Remove all placements of this entity type from all levels
+    for (LevelDraft level : levels) {
+      List<EntityPlacement> placements = level.getEntityPlacements();
+      List<EntityPlacement> placementsToRemove = new ArrayList<>();
+
+      // Find all placements of this type
+      for (EntityPlacement placement : placements) {
+        if (typeName.equals(placement.getTypeString())) {
+          placementsToRemove.add(placement);
+        }
+      }
+
+      // Remove the identified placements
+      placements.removeAll(placementsToRemove);
+      System.out.println("Removed " + placementsToRemove.size() +
+              " placements of type " + typeName + " from level");
+    }
+
+    // Remove any collision rules involving this entity type
+    List<CollisionRule> rulesToRemove = new ArrayList<>();
+    for (CollisionRule rule : collisionRules) {
+      if (typeName.equals(rule.getEntityTypeA()) || typeName.equals(rule.getEntityTypeB())) {
+        rulesToRemove.add(rule);
+      }
+    }
+    collisionRules.removeAll(rulesToRemove);
+    System.out.println("Removed " + rulesToRemove.size() +
+            " collision rules involving type " + typeName);
 
     return true;
   }
@@ -396,7 +421,12 @@ public class AuthoringModel {
     for (LevelDraft level : levels) {
       List<EntityPlacement> placements = level.getEntityPlacements();
       List<EntityPlacement> placementsToRemove = findPlacementsOfType(placements, typeName);
-      placements.removeAll(placementsToRemove);
+
+      if (!placementsToRemove.isEmpty()) {
+        System.out.println("Removing " + placementsToRemove.size() +
+                " placements of type " + typeName + " from level");
+        placements.removeAll(placementsToRemove);
+      }
     }
   }
 

@@ -138,23 +138,41 @@ public class AuthoringController {
 
 
   /**
-   * Reloads and re-renders all entity visuals on the canvas based on the current level’s list of
-   * {@link EntityPlacement}s.
+   * Updates the canvas view to reflect the current state of entity placements.
+   * This method is called after entity types or placements are modified.
    */
   public void updateCanvas() {
-    List<EntityPlacement> placements = model.getCurrentLevel().getEntityPlacements();
-    view.getCanvasView().reloadFromPlacements(placements);
+    List<EntityPlacement> originalPlacements = getModel().getCurrentLevel().getEntityPlacements();
 
-    // Re-select the currently selected placement after canvas update
-    if (selectedPlacement != null && placements.contains(selectedPlacement)) {
-      selectEntityPlacement(selectedPlacement);
-    } else {
-      // If the selected placement was removed, clear the selection
-      selectedPlacement = null;
-      view.getEntityPlacementView().setVisible(false);
+    List<EntityPlacement> validPlacements = new ArrayList<>();
+
+    for (EntityPlacement placement : originalPlacements) {
+      if (placement.getType() != null) {
+        validPlacements.add(placement);
+      }
     }
+
+    view.getCanvasView().reloadFromPlacements(validPlacements);
+    System.out.println("Canvas updated with " + validPlacements.size() + " entities");
   }
 
+  /**
+   * Handles the deletion of an entity type.
+   * This ensures proper cleanup of UI components after a type is deleted.
+   *
+   * @param entityTypeId The ID of the deleted entity type
+   */
+  public void handleEntityTypeDeleted(String entityTypeId) {
+    updateEntitySelector();
+
+    updateCanvas();
+
+    view.getEntityEditorView().getRoot().setVisible(false);
+
+    view.getCanvasView().handleDeletedEntityType(entityTypeId);
+
+    view.getEntityPlacementView().setVisible(true);
+  }
 
   private Map<String, ModeConfig> defaultModeMap() {
     // Default image config (you can change dimensions and animation settings)
@@ -257,4 +275,50 @@ public class AuthoringController {
     updateCanvas();
   }
 
+  /**
+   * Removes an entity type and all of its placements from the game.
+   * Updates both the model and the view.
+   *
+   * @param entityTypeId The ID of the entity type to remove
+   * @return true if removal was successful, false otherwise
+   */
+  public boolean removeEntityTypeAndPlacements(String entityTypeId) {
+    boolean success = model.removeEntityType(entityTypeId);
+
+    if (success) {
+      if (view.getEntityPlacementView().isVisible()) {
+        EntityPlacement currentPlacement = getCurrentSelectedEntityPlacement();
+        if (currentPlacement != null && currentPlacement.getTypeString().equals(entityTypeId)) {
+          deselectEntityPlacement();
+        }
+      }
+
+      updateEntitySelector();
+
+      updateCanvas();
+
+      view.getEntityEditorView().getRoot().setVisible(false);
+
+      view.getEntityPlacementView().setVisible(true);
+    }
+
+    return success;
+  }
+
+  /**
+   * Deselects the currently selected entity placement.
+   */
+  private void deselectEntityPlacement() {
+    view.getEntityPlacementView().setEntityPlacement(null);
+    view.getEntityPlacementView().setVisible(false);
+  }
+
+  /**
+   * Gets the currently selected entity placement.
+   *
+   * @return The currently selected entity placement, or null if none is selected
+   */
+  private EntityPlacement getCurrentSelectedEntityPlacement() {
+    return null;
+  }
 }

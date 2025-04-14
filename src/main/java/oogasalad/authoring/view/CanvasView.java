@@ -371,6 +371,7 @@ public class CanvasView {
 
   /**
    * Reload all visuals (e.g., after editing types or modes).
+   * This method ensures removed entities are properly cleared from the canvas.
    */
   public void reloadFromPlacements(List<EntityPlacement> placements) {
     root.getChildren().clear();
@@ -382,14 +383,97 @@ public class CanvasView {
     }
     entityViews.clear();
 
-    // Add visuals back
+    for (EntityPlacement placement : placements) {
+      try {
+        String imagePath = placement.getEntityImagePath();
+
+        if (placement.getType() == null) {
+          System.out.println("Warning: Skipping placement with null entity type");
+          continue;
+        }
+
+        ImageView imageView = createImageViewForEntity(imagePath, placement);
+        root.getChildren().add(imageView);
+
+        int row = (int)(placement.getY() / TILE_SIZE);
+        int col = (int)(placement.getX() / TILE_SIZE);
+
+        if (isValidCell(row, col)) {
+          gridEntities[row][col] = placement;
+        }
+
+        entityViews.put(imageView, placement);
+        setupEntityMouseHandlers(imageView);
+      } catch (Exception e) {
+        System.out.println("Error adding entity visual: " + e.getMessage());
+      }
+    }
+
+    root.getChildren().add(hoverHighlight);
+    root.getChildren().add(selectionHighlight);
+    hoverHighlight.setVisible(false);
+    selectionHighlight.setVisible(false);
+
+    selectedEntity = null;
+    selectedImageView = null;
+    hasMoved = false;
+  }
+
+  /**
+   * Handle entity deselection when the entity type has been deleted.
+   * This method should be called after entity types are removed.
+   */
+  public void handleDeletedEntityType(String deletedTypeId) {
+    if (selectedEntity != null &&
+            deletedTypeId.equals(selectedEntity.getTypeString())) {
+      // Reset selection if the selected entity was deleted
+      selectedEntity = null;
+      selectedImageView = null;
+      selectionHighlight.setVisible(false);
+    }
+  }
+
+  /**
+   * Resets the grid and entity views to a clean state.
+   */
+  private void resetGridAndViews() {
+    // Clear the entity grid
+    for (int i = 0; i < ROWS; i++) {
+      for (int j = 0; j < COLS; j++) {
+        gridEntities[i][j] = null;
+      }
+    }
+
+    // Clear the entity view mappings
+    entityViews.clear();
+
+    // Reset selection tracking
+    selectedEntity = null;
+    selectedImageView = null;
+    hasMoved = false;
+  }
+
+  /**
+   * Adds all entity visuals from the provided placements.
+   *
+   * @param placements List of entity placements to display
+   */
+  private void addEntityVisuals(List<EntityPlacement> placements) {
     for (EntityPlacement placement : placements) {
       addEntityVisual(placement);
     }
+  }
 
-    // Restore hover highlight after clearing
+  /**
+   * Restores UI elements after clearing the canvas.
+   */
+  private void restoreUIElements() {
+    // Restore highlight rectangles
     root.getChildren().add(hoverHighlight);
     root.getChildren().add(selectionHighlight);
+
+    // Reset highlight visibility
+    hoverHighlight.setVisible(false);
     selectionHighlight.setVisible(false);
   }
 
