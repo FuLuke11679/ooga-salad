@@ -182,8 +182,7 @@ public class AuthoringView {
       themeMenu.getItems().add(themeItem);
     }
 
-
-    menuBar.getMenus().add(fileMenu);
+    menuBar.getMenus().addAll(fileMenu, themeMenu);
     return menuBar;
   }
 
