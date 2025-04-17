@@ -199,6 +199,14 @@ public class AuthoringView {
    * @param theme the {@link Theme} enum value representing the desired visual theme
    */
   private void applyTheme(AuthoringTheme theme) {
+    root.setStyle(theme.getStyle());
+    canvasView.getNode().setStyle(theme.getStyle());
+    selectorView.getRoot().setStyle(theme.getStyle());
+    entityTypeEditorView.getRoot().setStyle(theme.getStyle());
+    entityPlacementView.getNode().setStyle(theme.getStyle());
+    levelSelectorView.getRoot().setStyle(theme.getStyle());
+    levelSettingsView.getNode().setStyle(theme.getStyle());
+    gameSettingsView.getNode().setStyle(theme.getStyle());
   }
 
   /**
