@@ -172,6 +172,11 @@ public class AuthoringView {
     MenuItem saveItem = new MenuItem(LanguageManager.getMessage("SAVE_GAME"));
     saveItem.setOnAction(e -> openSaveDialog());
     fileMenu.getItems().add(saveItem);
+
+    Menu themeMenu = new Menu("Theme");
+
+
+
     menuBar.getMenus().add(fileMenu);
     return menuBar;
   }
