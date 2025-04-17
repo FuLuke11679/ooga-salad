@@ -176,6 +176,11 @@ public class AuthoringView {
 
     Menu themeMenu = new Menu("Theme");
 
+    for (AuthoringTheme theme : AuthoringTheme.values()) {
+      MenuItem themeItem = new MenuItem(theme.name());
+      themeItem.setOnAction(e -> applyTheme(theme));
+      themeMenu.getItems().add(themeItem);
+    }
 
 
     menuBar.getMenus().add(fileMenu);
