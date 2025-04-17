@@ -19,6 +19,7 @@ import oogasalad.authoring.controller.AuthoringController;
 import oogasalad.authoring.view.canvas.CanvasView;
 import oogasalad.engine.LanguageManager;
 import oogasalad.engine.config.ConfigException;
+import oogasalad.authoring.view.util.AuthoringTheme;
 
 /**
  * Top-level view for the Authoring Environment. Combines and arranges all major UI components
@@ -181,26 +182,41 @@ public class AuthoringView {
     return menuBar;
   }
 
-    /**
-     * Creates the main content area with all panels.
-     *
-     * @return The configured BorderPane
-     */
-    private BorderPane createMainContent() {
-        BorderPane mainContent = new BorderPane();
+  /**
+   * Applies the specified theme to the main authoring view and all major subcomponents.
+   * This method updates the background and text colors of key UI elements to match
+   * the selected theme's style.
+   * <p>
+   * The styles are applied inline via the JavaFX {@code setStyle()} method. This provides
+   * a lightweight and flexible way to dynamically update UI appearance without requiring
+   * external CSS files.
+   * </p>
+   *
+   * @param theme the {@link Theme} enum value representing the desired visual theme
+   */
+  private void applyTheme(AuthoringTheme theme) {
+  }
 
-    VBox left = new VBox(10);
-    left.getChildren().addAll(levelSelectorView.getRoot(), levelSettingsView.getNode());
-    mainContent.setLeft(left);
-    mainContent.setCenter(canvasView.getNode());
+  /**
+   * Creates the main content area with all panels.
+   *
+   * @return The configured BorderPane
+   */
+  private BorderPane createMainContent() {
+      BorderPane mainContent = new BorderPane();
 
-        AnchorPane editorContainer = createEditorContainer();
+      VBox left = new VBox(10);
+      left.getChildren().addAll(levelSelectorView.getRoot(), levelSettingsView.getNode());
+      mainContent.setLeft(left);
+      mainContent.setCenter(canvasView.getNode());
 
-        VBox rightPanel = new VBox(10);
-        rightPanel.getChildren().addAll(selectorView.getRoot(), editorContainer);
-        mainContent.setRight(rightPanel);
+      AnchorPane editorContainer = createEditorContainer();
 
-        return mainContent;
+      VBox rightPanel = new VBox(10);
+      rightPanel.getChildren().addAll(selectorView.getRoot(), editorContainer);
+      mainContent.setRight(rightPanel);
+
+      return mainContent;
     }
 
     /**
