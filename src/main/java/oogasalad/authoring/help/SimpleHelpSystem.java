@@ -283,7 +283,7 @@ public class SimpleHelpSystem {
                                 "• Create reusable entity types to save time\n" +
                                 "• Use right-click context menus for quick actions\n" +
                                 "• Save your work often!",
-                        null
+                        "placeholder.png"
                 ),
 
                 // Conclusion slide
