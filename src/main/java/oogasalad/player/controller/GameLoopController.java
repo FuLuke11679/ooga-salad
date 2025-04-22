@@ -1,18 +1,21 @@
 package oogasalad.player.controller;
 
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.Map;
 import javafx.animation.AnimationTimer;
-import oogasalad.engine.LoggingManager;
-import oogasalad.engine.model.EntityPlacement;
-import oogasalad.engine.model.entity.Entity;
-import oogasalad.engine.model.exceptions.EntityNotFoundException;
-import oogasalad.engine.model.exceptions.InvalidPositionException;
+import oogasalad.engine.config.EntityPlacement;
+import oogasalad.engine.exceptions.EntityNotFoundException;
+import oogasalad.engine.exceptions.InvalidPositionException;
 import oogasalad.engine.records.GameContextRecord;
-import oogasalad.engine.records.config.model.ParsedLevel;
-import oogasalad.engine.records.config.model.SpawnEvent;
-import oogasalad.player.model.spawnevent.SpawnEventStrategy;
-import oogasalad.player.model.spawnevent.SpawnEventStrategyFactory;
+import oogasalad.engine.records.config.ConfigModelRecord;
+import oogasalad.engine.records.config.model.ModeChangeInfo;
+import oogasalad.engine.records.config.model.ParsedLevelRecord;
+import oogasalad.engine.records.config.model.SpawnEventRecord;
+import oogasalad.engine.utility.LoggingManager;
+import oogasalad.player.model.Entity;
+import oogasalad.player.model.api.SpawnEventStrategyFactory;
+import oogasalad.player.model.strategies.spawnevent.SpawnEventStrategyInterface;
 import oogasalad.player.view.GameMapView;
 
 /**
@@ -23,8 +26,10 @@ public class GameLoopController {
   private AnimationTimer myGameLoop;
   private final GameContextRecord myGameContext;
   private final GameMapView myGameMapView;
-  private final ParsedLevel myLevel;
-  private final Map<SpawnEvent, Entity> activeSpawnedEntities = new HashMap<>();
+  private final ParsedLevelRecord myLevel;
+  private final Map<SpawnEventRecord, Entity> activeSpawnedEntities = new HashMap<>();
+  private final ConfigModelRecord myConfig;
+  private final double myGameSpeedMultiplier;
   private double myTotalElapsedTime = 0;
 
 
@@ -32,15 +37,19 @@ public class GameLoopController {
    * Initialize the game loop controller and start the animation. Calling the constructor will
    * automatically start the animation.
    *
+   * @param gameConfig  The game config used for this game loop.
    * @param gameContext The game context to use for updating each frame.
    * @param gameMapView The game map view used with this animation loop.
    * @param level       The parsed level information for this game loop.
    */
-  public GameLoopController(GameContextRecord gameContext, GameMapView gameMapView,
-      ParsedLevel level) {
+  public GameLoopController(ConfigModelRecord gameConfig, GameContextRecord gameContext,
+      GameMapView gameMapView,
+      ParsedLevelRecord level) {
     myGameContext = gameContext;
     myGameMapView = gameMapView;
     myLevel = level;
+    myGameSpeedMultiplier = gameConfig.settings().gameSpeed();
+    myConfig = gameConfig;
     initializeGameLoop();
   }
   // this and following methods are written by ChatGPT
@@ -60,13 +69,14 @@ public class GameLoopController {
         }
 
         double elapsedTime = (now - lastUpdateTime) / 1_000_000_000.0;
-
-        if (elapsedTime > 1.0 / 60.0) {
+        double updateFrequency = (1.0 / 60.0) * (1 / myGameSpeedMultiplier);
+        if (elapsedTime > updateFrequency) {
           updateGame();
           clearActiveSpawnedEntitiesIfTimeElapsedWasReset();
-          myTotalElapsedTime += elapsedTime;
+          myTotalElapsedTime += elapsedTime * myGameSpeedMultiplier;
           myGameContext.gameState()
-              .setTimeElapsed(myGameContext.gameState().getTimeElapsed() + elapsedTime);
+              .setTimeElapsed(
+                  myGameContext.gameState().getTimeElapsed() + elapsedTime * myGameSpeedMultiplier);
           lastUpdateTime = now;
         }
       }
@@ -77,14 +87,20 @@ public class GameLoopController {
   private void clearActiveSpawnedEntitiesIfTimeElapsedWasReset() {
     if (myGameContext.gameState().getTimeElapsed() < myTotalElapsedTime) {
       for (Entity entity : activeSpawnedEntities.values()) {
-        try {
-          myGameContext.gameMap().removeEntity(entity);
-        } catch (EntityNotFoundException e) {
-          LoggingManager.LOGGER.warn("Unable to remove entity " + entity, e);
-        }
+        attemptRemovingEntity(entity);
       }
       activeSpawnedEntities.clear();
       myTotalElapsedTime = 0;
+    }
+  }
+
+  private void attemptRemovingEntity(Entity entity) {
+    if (myGameContext.gameMap().contains(entity)) {
+      try {
+        myGameContext.gameMap().removeEntity(entity);
+      } catch (EntityNotFoundException e) {
+        LoggingManager.LOGGER.warn("Unable to remove entity {}", entity, e);
+      }
     }
   }
 
@@ -95,22 +111,43 @@ public class GameLoopController {
     //Updates the game map and entity positions
     myGameContext.gameMap().update();
     myGameMapView.update();
+    handleModeChanges();
     handleSpawnEvents();
   }
 
+  private void handleModeChanges() {
+
+    double currentTime = myGameContext.gameState().getTimeElapsed();
+    Iterator<Map.Entry<Entity, ModeChangeInfo>> iterator =
+        myGameContext.gameMap().getActiveModeChanges().entrySet().iterator();
+
+    while (iterator.hasNext()) {
+      Map.Entry<Entity, ModeChangeInfo> entry = iterator.next();
+      Entity entity = entry.getKey();
+      ModeChangeInfo info = entry.getValue();
+      if (currentTime >= info.transitionTime() && currentTime < info.revertTime()) {
+        entity.getEntityPlacement().setMode(info.transitionMode());
+      }
+      if (currentTime >= info.revertTime()) {
+        entity.getEntityPlacement().setMode(info.originalMode());
+        iterator.remove();
+      }
+    }
+  }
+
   private void handleSpawnEvents() {
-    for (SpawnEvent spawnEvent : myLevel.spawnEvents()) {
+    for (SpawnEventRecord spawnEvent : myLevel.spawnEvents()) {
       handleSpawnEvent(spawnEvent);
     }
   }
 
-  private void handleSpawnEvent(SpawnEvent spawnEvent) {
+  private void handleSpawnEvent(SpawnEventRecord spawnEvent) {
     checkAndHandleSpawn(spawnEvent);
     checkAndHandleDespawn(spawnEvent);
   }
 
-  private void checkAndHandleSpawn(SpawnEvent spawnEvent) {
-    SpawnEventStrategy spawnEventStrategy = SpawnEventStrategyFactory.createSpawnEventStrategy(
+  private void checkAndHandleSpawn(SpawnEventRecord spawnEvent) {
+    SpawnEventStrategyInterface spawnEventStrategy = SpawnEventStrategyFactory.createSpawnEventStrategy(
         spawnEvent.spawnCondition().type());
     if (spawnEventStrategy.shouldSpawn(spawnEvent, myGameContext
     )) {
@@ -118,8 +155,8 @@ public class GameLoopController {
     }
   }
 
-  private void checkAndHandleDespawn(SpawnEvent spawnEvent) {
-    SpawnEventStrategy despawnEventStrategy = SpawnEventStrategyFactory.createSpawnEventStrategy(
+  private void checkAndHandleDespawn(SpawnEventRecord spawnEvent) {
+    SpawnEventStrategyInterface despawnEventStrategy = SpawnEventStrategyFactory.createSpawnEventStrategy(
         spawnEvent.despawnCondition().type());
     if (despawnEventStrategy.shouldDespawn(spawnEvent, myGameContext
     )) {
@@ -128,14 +165,14 @@ public class GameLoopController {
   }
 
 
-  private void spawnEntity(SpawnEvent spawnEvent) {
+  private void spawnEntity(SpawnEventRecord spawnEvent) {
     // only spawn if it has not already been spawned
     if (!activeSpawnedEntities.containsKey(spawnEvent)) {
       // Create and spawn entity
       Entity newEntity = new Entity(null,
           new EntityPlacement(spawnEvent.entityType(), spawnEvent.x(), spawnEvent.y(),
               spawnEvent.mode()),
-          myGameContext.gameMap());
+          myGameContext.gameMap(), myConfig);
       try {
         myGameContext.gameMap().addEntity(newEntity);
         activeSpawnedEntities.put(spawnEvent, newEntity);
@@ -146,15 +183,9 @@ public class GameLoopController {
     }
   }
 
-  private void despawnEntity(SpawnEvent spawnEvent) {
+  private void despawnEntity(SpawnEventRecord spawnEvent) {
     Entity entityToRemove = activeSpawnedEntities.get(spawnEvent);
-    try {
-      myGameContext.gameMap().removeEntity(entityToRemove);
-    } catch (EntityNotFoundException e) {
-      LoggingManager.LOGGER.info(
-          "Entity not despawned following configuration rules, since it no longer exists on the game map {}",
-          spawnEvent);
-    }
+    attemptRemovingEntity(entityToRemove);
     activeSpawnedEntities.remove(spawnEvent);
 
   }

@@ -5,12 +5,12 @@ import javafx.stage.Stage;
 import oogasalad.authoring.controller.AuthoringController;
 import oogasalad.authoring.model.AuthoringModel;
 import oogasalad.authoring.view.AuthoringView;
-import oogasalad.engine.LoggingManager;
-import oogasalad.engine.input.GameInputManager;
-import oogasalad.engine.model.GameStateImpl;
-import oogasalad.engine.view.GameSelectorView;
+import oogasalad.engine.utility.LoggingManager;
 import oogasalad.engine.view.SplashScreenView;
+import oogasalad.player.controller.GameInputManager;
+import oogasalad.player.model.GameState;
 import oogasalad.player.view.GameScreenView;
+import oogasalad.player.view.GameSelectorView;
 
 /**
  * The main controller of the game engine. This class controls the interactions between the model
@@ -47,8 +47,8 @@ public class MainController {
     if (mySplashScreenView == null) {
       mySplashScreenView = new SplashScreenView(this);
     }
-    if (!myRoot.getChildren().contains(mySplashScreenView)) {
-      myRoot.getChildren().add(mySplashScreenView);
+    if (!myRoot.getChildren().contains(mySplashScreenView.getRoot())) {
+      myRoot.getChildren().add(mySplashScreenView.getRoot());
     }
   }
 
@@ -56,8 +56,8 @@ public class MainController {
    * Hide the splash screen view.
    */
   public void hideSplashScreen() {
-    if (myRoot.getChildren().contains(mySplashScreenView)) {
-      myRoot.getChildren().remove(mySplashScreenView);
+    if (myRoot.getChildren().contains(mySplashScreenView.getRoot())) {
+      myRoot.getChildren().remove(mySplashScreenView.getRoot());
     } else {
       LoggingManager.LOGGER.warn(
           "Attempted to hide the splash screen, even though it wasn't being displayed.");
@@ -71,8 +71,9 @@ public class MainController {
     if (myGameSelectorView == null) {
       myGameSelectorView = new GameSelectorView(this);
     }
-    if (!myRoot.getChildren().contains(myGameSelectorView)) {
-      myRoot.getChildren().add(myGameSelectorView);
+    if (!myRoot.getChildren().contains(myGameSelectorView.getRoot())) {
+      myGameSelectorView.resetUploadSection();
+      myRoot.getChildren().add(myGameSelectorView.getRoot());
     }
   }
 
@@ -80,8 +81,8 @@ public class MainController {
    * Hide the game selector view.
    */
   public void hideGameSelectorView() {
-    if (myRoot.getChildren().contains(myGameSelectorView)) {
-      myRoot.getChildren().remove(myGameSelectorView);
+    if (myRoot.getChildren().contains(myGameSelectorView.getRoot())) {
+      myRoot.getChildren().remove(myGameSelectorView.getRoot());
     } else {
       LoggingManager.LOGGER.warn(
           "Attempted to hide the game selector screen, even though it wasn't being displayed.");
@@ -90,10 +91,14 @@ public class MainController {
 
   /**
    * Show the game player view if it is not already being displayed.
+   *
+   * @param gameFolderName name of game folder to create
+   * @param randomized     if levels should be randomized
    */
-  public void showGamePlayerView() {
-    GameScreenView myGameScreenView = new GameScreenView(this, new GameStateImpl(3));
-    myInputManager.getRoot().getChildren().add(myGameScreenView);
+  public void showGamePlayerView(String gameFolderName, boolean randomized) {
+    GameScreenView myGameScreenView = new GameScreenView(this, new GameState(3), gameFolderName,
+        randomized);
+    myInputManager.getRoot().getChildren().add(myGameScreenView.getRoot());
   }
 
   /**
@@ -106,7 +111,7 @@ public class MainController {
       AuthoringController controller = new AuthoringController(model, myAuthoringView);
       myAuthoringView.setController(controller);
     }
-    if (!myInputManager.getRoot().getChildren().contains(myAuthoringView)) {
+    if (!myInputManager.getRoot().getChildren().contains(myAuthoringView.getNode())) {
       myInputManager.getRoot().getChildren().add(myAuthoringView.getNode());
     }
   }

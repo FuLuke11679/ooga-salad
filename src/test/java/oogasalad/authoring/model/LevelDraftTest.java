@@ -1,26 +1,31 @@
 package oogasalad.authoring.model;
 
-import oogasalad.engine.model.EntityPlacement;
-import oogasalad.engine.model.EntityType;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import java.util.List;
 import java.util.Optional;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import oogasalad.engine.config.EntityPlacement;
+import oogasalad.engine.records.model.EntityTypeRecord;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 public class LevelDraftTest {
 
   private LevelDraft level;
-  private EntityType mockType;
+  private EntityTypeRecord mockType;
 
   @BeforeEach
   public void setUp() {
     level = new LevelDraft("Test Level", "test_map.json");
 
-    mockType = mock(EntityType.class);
+    mockType = mock(EntityTypeRecord.class);
     when(mockType.type()).thenReturn("TestEntity");
   }
 
@@ -121,12 +126,10 @@ public class LevelDraftTest {
     level.setOutputFileName("new_map.json");
     level.setWidth(15);
     level.setHeight(20);
-    level.setEdgePolicy("EDGE");
 
     assertEquals("New Level", level.getName());
     assertEquals("new_map.json", level.getOutputFileName());
     assertEquals(15, level.getWidth());
     assertEquals(20, level.getHeight());
-    assertEquals("EDGE", level.getEdgePolicy());
   }
 }

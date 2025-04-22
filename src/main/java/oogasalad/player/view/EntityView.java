@@ -1,6 +1,5 @@
 package oogasalad.player.view;
 
-import static oogasalad.player.view.GamePlayerView.CURRENT_GAME_CONFIG_PATH;
 
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
@@ -8,9 +7,9 @@ import java.util.HashMap;
 import java.util.Map;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.Image;
-import oogasalad.engine.LoggingManager;
-import oogasalad.engine.enums.Directions.Direction;
-import oogasalad.engine.model.entity.Entity;
+import oogasalad.engine.utility.LoggingManager;
+import oogasalad.engine.utility.constants.Directions.Direction;
+import oogasalad.player.model.Entity;
 
 /**
  * A class used to display a specific Entity from the {@code Entity} model API. This view has a
@@ -24,6 +23,8 @@ import oogasalad.engine.model.entity.Entity;
  * @author Troy Ludwig
  */
 public class EntityView {
+
+  public static final String CURRENT_GAME_CONFIG_PATH = "data/games/BasicPacMan/";
 
   private static final Map<String, Image> SPRITE_CACHE = new HashMap<>();
   private final Entity entity;

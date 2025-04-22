@@ -1,15 +1,6 @@
 {
   "entityType": {
-    "name": "RedGhost",
-    "controlConfig": {
-      "controlStrategy": "Target",
-      "pathFindingStrategy": "Euclidean",
-      "targetCalculationConfig": {
-        "targetCalculationStrategy": "TargetEntity",
-        "targetType": "Pacman"
-      }
-    },
-    "movementSpeed": 1
+    "name": "RedGhost"
   },
   "modes": [
     {
@@ -20,7 +11,16 @@
         "tileHeight": 28,
         "tilesToCycle": 4,
         "animationSpeed": 1.0
-      }
+      },
+      "controlConfig": {
+        "controlStrategy": "Target",
+        "pathFindingStrategy": "Euclidean",
+        "targetCalculationConfig": {
+          "targetCalculationStrategy": "TargetEntity",
+          "targetType": "Pacman"
+        }
+      },
+      "movementSpeed": 1.0
     }, {
       "name": "Frightened",
       "image": {
@@ -29,17 +29,56 @@
         "tileHeight": 28,
         "tilesToCycle": 4,
         "animationSpeed": 1.0
-      }
+      },
+      "controlConfig": {
+        "controlStrategy": "Target",
+        "pathFindingStrategy": "Random",
+        "targetCalculationConfig": {
+          "targetCalculationStrategy": "TargetLocation",
+          "targetX": 14,
+          "targetY": 14
+        }
+      },
+      "movementSpeed": 1.0
     },
     {
       "name": "Dead",
       "image": {
-        "imagePath": "assets/dead.png",
-        "tileWidth": 16,
-        "tileHeight": 16,
+        "imagePath": "assets/eyeghost.png",
+        "tileWidth": 28,
+        "tileHeight": 28,
         "tilesToCycle": 1,
         "animationSpeed": 1.0
-      }
+      },
+      "controlConfig": {
+        "controlStrategy": "Target",
+        "pathFindingStrategy": "Euclidean",
+        "targetCalculationConfig": {
+          "targetCalculationStrategy": "TargetLocation",
+          "targetX": 14,
+          "targetY": 14
+        }
+      },
+      "movementSpeed": 1.0
+    }, {
+      "name": "Flashing",
+      "image": {
+        "imagePath": "assets/flashingghost.png",
+        "tileWidth": 28,
+        "tileHeight": 28,
+        "tilesToCycle": 4,
+        "animationSpeed": 1.0
+      },
+      "controlConfig": {
+        "controlStrategy": "Target",
+        "pathFindingStrategy": "Random",
+        "targetCalculationConfig": {
+          "targetCalculationStrategy": "TargetLocation",
+          "targetX": 14,
+          "targetY": 14
+        }
+      },
+      "movementSpeed": 1.0
     }
   ]
 }

@@ -1,14 +1,14 @@
 package oogasalad.player.view;
 
-import static oogasalad.engine.config.GameConfig.HEIGHT;
-import static oogasalad.engine.config.GameConfig.WIDTH;
+import static oogasalad.engine.utility.constants.GameConfig.HEIGHT;
+import static oogasalad.engine.utility.constants.GameConfig.WIDTH;
 
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import oogasalad.engine.controller.MainController;
-import oogasalad.engine.model.GameState;
+import oogasalad.player.model.GameStateInterface;
 import oogasalad.player.view.components.HudView;
 
 /**
@@ -16,10 +16,11 @@ import oogasalad.player.view.components.HudView;
  *
  * @author Owen Jennings, Troy Ludwig
  */
-public class GameScreenView extends VBox {
+public class GameScreenView {
 
+  private final VBox myRoot;
   private final MainController mainController;
-  private final GameState gameState;
+  private final GameStateInterface gameState;
   private final HudView hudView;
   private int lastScore;
   private int lastLives;
@@ -27,15 +28,20 @@ public class GameScreenView extends VBox {
   /**
    * Create a game screen view.
    *
-   * @param controller The main controller for the player view.
-   * @param gameState  The game state object for this current game.
+   * @param controller     The main controller for the player view.
+   * @param gameState      The game state object for this current game.
+   * @param gameFolderName name of game folder to create
+   * @param randomized     if levels should be randomized
    */
-  public GameScreenView(MainController controller, GameState gameState) {
+  public GameScreenView(MainController controller, GameStateInterface gameState,
+      String gameFolderName, boolean randomized) {
     super();
+    myRoot = new VBox();
     this.gameState = gameState;
     this.mainController = controller;
 
-    GamePlayerView gamePlayerView = new GamePlayerView(controller, gameState);
+    GamePlayerView gamePlayerView = new GamePlayerView(controller, gameState, gameFolderName,
+        randomized);
     GameView gameView = gamePlayerView.getGameView();
 
     hudView = new HudView(
@@ -44,9 +50,9 @@ public class GameScreenView extends VBox {
         this::handleReturnToMainMenu
     );
 
-    this.getChildren().addAll(hudView, gamePlayerView);
-    this.getStyleClass().add("game-screen-view");
-    this.setPrefSize(WIDTH, HEIGHT);
+    myRoot.getChildren().addAll(hudView, gamePlayerView.getPane());
+    myRoot.getStyleClass().add("game-screen-view");
+    myRoot.setPrefSize(WIDTH, HEIGHT);
 
     // Store initial values
     lastScore = gameState.getScore();
@@ -60,8 +66,17 @@ public class GameScreenView extends VBox {
     hudUpdater.play();
   }
 
+  /**
+   * Get the root VBox for this view.
+   *
+   * @return A JavaFX VBox to display information from this view.
+   */
+  public VBox getRoot() {
+    return myRoot;
+  }
+
   private void handleReturnToMainMenu() {
-    mainController.getInputManager().getRoot().getChildren().remove(this);
+    mainController.getInputManager().getRoot().getChildren().remove(myRoot);
     mainController.showSplashScreen();
   }
 

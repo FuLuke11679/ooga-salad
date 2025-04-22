@@ -1,15 +1,29 @@
 package oogasalad.authoring.view;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
+import java.util.function.Supplier;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
-import javafx.scene.control.*;
-import javafx.scene.layout.*;
-import java.util.*;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Dialog;
+import javafx.scene.control.Label;
+import javafx.scene.control.ListView;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
 import oogasalad.authoring.controller.AuthoringController;
-import oogasalad.engine.LanguageManager;
-import oogasalad.engine.model.CollisionRule;
-import oogasalad.engine.records.config.model.CollisionEvent;
+import oogasalad.engine.config.CollisionRule;
+import oogasalad.engine.records.config.model.CollisionEventInterface;
+import oogasalad.engine.utility.LanguageManager;
 
 /**
  * A dialog view that allows the user to define and edit collision rules between pairs of entity
@@ -116,13 +130,19 @@ public class CollisionRuleEditorView {
 
   private HBox createCollisionRuleHBox() {
     HBox addRule = new HBox(15);
+
     myRuleViewA = new CollisionEventView(
-        String.format(LanguageManager.getMessage("RULE_VIEW_LABEL"), "A"));
+        String.format(LanguageManager.getMessage("RULE_VIEW_LABEL"), "A")
+    );
+
     myRuleViewB = new CollisionEventView(
-        String.format(LanguageManager.getMessage("RULE_VIEW_LABEL"), "B"));
+        String.format(LanguageManager.getMessage("RULE_VIEW_LABEL"), "B")
+    );
+
     addRule.getChildren().addAll(myRuleViewA.getRoot(), myRuleViewB.getRoot());
     return addRule;
   }
+
 
   /**
    * Shows the dialog and waits for user input.
@@ -174,13 +194,6 @@ public class CollisionRuleEditorView {
 
     entityASelector.setOnAction(e -> updateModes(modeASelector, entityASelector.getValue()));
     entityBSelector.setOnAction(e -> updateModes(modeBSelector, entityBSelector.getValue()));
-
-    if (!entities.isEmpty()) {
-      entityASelector.getSelectionModel().selectFirst();
-      entityBSelector.getSelectionModel().selectFirst();
-      updateModes(modeASelector, entityASelector.getValue());
-      updateModes(modeBSelector, entityBSelector.getValue());
-    }
   }
 
   /**
@@ -262,35 +275,36 @@ public class CollisionRuleEditorView {
       CollisionRule rule, boolean isA) {
     rule.setEntityA(a);
     rule.setEntityB(b);
-    CollisionEvent eventA;
-    CollisionEvent eventB;
-    try {
-      eventA = myRuleViewA.getCollisionEvent();
-      eventB = myRuleViewB.getCollisionEvent();
-    } catch (IllegalArgumentException e) {
-      showError(e.getMessage());
-      throw e;
-    }
-    List<CollisionEvent> eventsA = rule.getEventsA();
-    if (eventsA == null) {
-      eventsA = new ArrayList<>();
-      rule.setEventsA(eventsA);
-    }
-    List<CollisionEvent> eventsB = rule.getEventsB();
-    if (eventsB == null) {
-      eventsB = new ArrayList<>();
-      rule.setEventsB(eventsB);
-    }
-    if (isA) {
-      eventsA.add(eventA);
-      rule.setEventsA(eventsA);
-    } else {
-      eventsB.add(eventB);
-      rule.setEventsB(eventsB);
-    }
     rule.setModeA(aMode);
     rule.setModeB(bMode);
+
+    initializeEventListsIfNull(rule);
+
+    if (isA) {
+      addEventSafely(rule.getEventsA(), myRuleViewA, "A-side event");
+    } else {
+      addEventSafely(rule.getEventsB(), myRuleViewB, "B-side event");
+    }
   }
+
+  private void initializeEventListsIfNull(CollisionRule rule) {
+    if (rule.getEventsA() == null) rule.setEventsA(new ArrayList<>());
+    if (rule.getEventsB() == null) rule.setEventsB(new ArrayList<>());
+  }
+
+  private void addEventSafely(List<CollisionEventInterface> targetList,
+      CollisionEventView view,
+      String errorContext) {
+    try {
+      CollisionEventInterface event = view.getCollisionEvent();
+      if (!containsDuplicateEvent(targetList, event)) {
+        targetList.add(event);
+      }
+    } catch (IllegalArgumentException e) {
+      showError("Invalid " + errorContext + ": " + e.getMessage());
+    }
+  }
+
 
   /**
    * Displays an error alert dialog with the given message.
@@ -311,5 +325,15 @@ public class CollisionRuleEditorView {
   public Node getNode() {
     return root;
   }
+
+
+  private boolean containsDuplicateEvent(List<CollisionEventInterface> existingEvents,
+      CollisionEventInterface newEvent) {
+    return existingEvents != null && existingEvents.stream().anyMatch(existing ->
+        existing.getClass().equals(newEvent.getClass()) &&
+            existing.equals(newEvent)
+    );
+  }
+
 
 }

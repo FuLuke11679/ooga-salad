@@ -1,28 +1,31 @@
 package oogasalad.authoring.view;
 
+import java.io.File;
 import java.net.URI;
 import java.util.List;
 import java.util.Optional;
-
-import javafx.geometry.Insets;
-import javafx.scene.control.*;
+import javafx.geometry.Pos;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.Dialog;
+import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
 import javafx.scene.layout.GridPane;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
-
-import java.io.File;
-import oogasalad.engine.model.controlConfig.ControlConfig;
-import oogasalad.engine.model.controlConfig.KeyboardControlConfig;
-import oogasalad.engine.LanguageManager;
-import oogasalad.engine.records.config.ImageConfig;
-import oogasalad.engine.config.ModeConfig;
-import oogasalad.engine.records.config.model.EntityProperties;
+import oogasalad.engine.records.config.ImageConfigRecord;
+import oogasalad.engine.records.config.ModeConfigRecord;
+import oogasalad.engine.records.config.model.EntityPropertiesRecord;
+import oogasalad.engine.records.config.model.controlConfig.ControlConfigInterface;
+import oogasalad.engine.records.config.model.controlConfig.NoneControlConfigRecord;
+import oogasalad.engine.utility.LanguageManager;
 
 /**
  * Dialog for creating a new ModeConfig with a user-uploaded image. Returns a ModeConfig object via
  * showAndWait().ifPresent(...)
  *
- * @author Will He, Ishan Madan
+ * @author Will He, Ishan Madan, Owen Jennings
  */
 public class ModeEditorDialog {
 
@@ -33,11 +36,12 @@ public class ModeEditorDialog {
   private final TextField tileHeightField;
   private final TextField tilesToCycleField;
   private final TextField animationSpeedField;
+  private ControlTypeEditorView controlTypeEditorView;
 
   private File selectedImageFile;
-  private ModeConfig preparedResult;
+  private ModeConfigRecord preparedResult;
 
-  private final Dialog<ModeConfig> dialog;
+  private final Dialog<ModeConfigRecord> dialog;
 
 
   /**
@@ -51,7 +55,8 @@ public class ModeEditorDialog {
     GridPane grid = new GridPane();
     grid.setHgap(10);
     grid.setVgap(10);
-    grid.setPadding(new Insets(20, 150, 10, 10));
+    grid.setPrefSize(800, 600);
+    grid.setAlignment(Pos.CENTER);
 
     nameField = new TextField();
     imagePathField = new TextField();
@@ -61,6 +66,8 @@ public class ModeEditorDialog {
     tileHeightField = new TextField("28");
     tilesToCycleField = new TextField("4");
     animationSpeedField = new TextField("1.0");
+
+    controlTypeEditorView = new ControlTypeEditorView();
 
     speedField = new TextField();
 
@@ -82,7 +89,8 @@ public class ModeEditorDialog {
     grid.add(tilesToCycleField, 1, 5);
     grid.add(new Label("Animation Speed:"), 0, 6);
     grid.add(animationSpeedField, 1, 6);
-
+    grid.add(new Label("Control Type:"), 0, 7);
+    grid.add(controlTypeEditorView.getRoot(), 1, 7);
 
     ButtonType okButtonType = ButtonType.OK;
 
@@ -109,7 +117,7 @@ public class ModeEditorDialog {
    *
    * @return the mode config dialog
    */
-  public Dialog<ModeConfig> getDialog() {
+  public Dialog<ModeConfigRecord> getDialog() {
     return dialog;
   }
 
@@ -119,7 +127,7 @@ public class ModeEditorDialog {
    * @return Optional containing the list of collision rules if OK was pressed, empty Optional
    * otherwise
    */
-  public Optional<ModeConfig> showAndWait() {
+  public Optional<ModeConfigRecord> showAndWait() {
     return dialog.showAndWait();
   }
 
@@ -128,12 +136,12 @@ public class ModeEditorDialog {
    *
    * @param existingConfig already existing mode config
    */
-  public ModeEditorDialog(ModeConfig existingConfig) {
+  public ModeEditorDialog(ModeConfigRecord existingConfig) {
     this(); // call default constructor first
 
     if (existingConfig != null) {
       nameField.setText(existingConfig.name());
-      speedField.setText(String.valueOf(existingConfig.entityProperties().movementSpeed()));
+      speedField.setText(String.valueOf(existingConfig.movementSpeed()));
 
       selectedImageFile = new File(URI.create(existingConfig.image().imagePath()));
       imagePathField.setText(selectedImageFile.getName());
@@ -143,6 +151,8 @@ public class ModeEditorDialog {
       tileHeightField.setText(String.valueOf(existingConfig.image().tileHeight()));
       tilesToCycleField.setText(String.valueOf(existingConfig.image().tilesToCycle()));
       animationSpeedField.setText(String.valueOf(existingConfig.image().animationSpeed()));
+      controlTypeEditorView.populateControlConfigUI(existingConfig.controlConfig());
+
     }
   }
 
@@ -186,18 +196,16 @@ public class ModeEditorDialog {
 
     try {
       double speed = Double.parseDouble(speedField.getText());
-      ImageConfig imageConfig = getImageConfig();
+      ImageConfigRecord imageConfig = getImageConfig();
 
-      ControlConfig controlConfig = new KeyboardControlConfig(); // temp fallback
+      ControlConfigInterface controlConfig = controlTypeEditorView.getControlConfig();
 
-      EntityProperties entityProps = new EntityProperties(
+      EntityPropertiesRecord entityProps = new EntityPropertiesRecord(
           name,
-          controlConfig,
-          speed,
           List.of()
       );
 
-      preparedResult = new ModeConfig(name, entityProps, imageConfig);
+      preparedResult = new ModeConfigRecord(name, entityProps, controlConfig, imageConfig, speed);
       return true;
 
     } catch (NumberFormatException ex) {
@@ -206,14 +214,14 @@ public class ModeEditorDialog {
     }
   }
 
-  private ImageConfig getImageConfig() {
+  private ImageConfigRecord getImageConfig() {
     int tileWidth = Integer.parseInt(tileWidthField.getText());
     int tileHeight = Integer.parseInt(tileHeightField.getText());
     int tilesToCycle = Integer.parseInt(tilesToCycleField.getText());
     double animationSpeed = Double.parseDouble(animationSpeedField.getText());
 
     String imagePath = selectedImageFile.toURI().toString();
-    return new ImageConfig(
+    return new ImageConfigRecord(
         imagePath,
         tileWidth,
         tileHeight,

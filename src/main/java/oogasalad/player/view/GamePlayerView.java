@@ -1,49 +1,72 @@
 package oogasalad.player.view;
 
-import static oogasalad.engine.config.GameConfig.WIDTH;
+import static oogasalad.engine.utility.constants.GameConfig.WIDTH;
 
 import javafx.scene.layout.StackPane;
-import oogasalad.engine.LoggingManager;
-import oogasalad.engine.config.ConfigException;
-import oogasalad.engine.config.ConfigModel;
 import oogasalad.engine.config.JsonConfigParser;
 import oogasalad.engine.controller.MainController;
-import oogasalad.engine.model.GameState;
+import oogasalad.engine.exceptions.ConfigException;
 import oogasalad.engine.records.GameContextRecord;
+import oogasalad.engine.records.config.ConfigModelRecord;
+import oogasalad.engine.records.config.model.SaveConfigRecord;
+import oogasalad.engine.utility.LoggingManager;
 import oogasalad.player.controller.LevelController;
+import oogasalad.player.model.GameStateInterface;
 
 /**
  * The view that displays only the game grid.
  *
  * @author Owen Jennings
  */
-public class GamePlayerView extends StackPane {
+public class GamePlayerView {
 
-  public static final String CURRENT_GAME_CONFIG_PATH = "data/games/BasicPacMan/";
+
+  public static final String GAME_FOLDER = "data/games/";
   public static final String GAME_CONFIG_JSON = "gameConfig.json";
+
+  private final String gameFolderName;
+  private final StackPane myPane;
   private final MainController myMainController;
-  private final GameState myGameState;
+  private final GameStateInterface myGameState;
+  private final boolean isRandomized;
   private GameView myGameView;
-  private ConfigModel myConfigModel = null;
+  private ConfigModelRecord myConfigModel = null;
+  private SaveConfigRecord mySaveConfig;
 
   /**
    * Create the Game Player View.
+   *
+   * @param gameFolderName name of game folder to create
+   * @param randomized     if levels should be randomized
    */
-  public GamePlayerView(MainController controller, GameState gameState) {
-    super();
+  public GamePlayerView(MainController controller, GameStateInterface gameState,
+      String gameFolderName, boolean randomized) {
+    myPane = new StackPane();
     myMainController = controller;
     myGameState = gameState;
+    isRandomized = randomized;
 
-    this.setPrefWidth(WIDTH);
-    this.getStyleClass().add("game-player-view");
+    this.gameFolderName = gameFolderName;
 
-    createExampleMap();
+    myPane.setPrefWidth(WIDTH);
+    myPane.getStyleClass().add("game-player-view");
+
+    createMap();
   }
 
-  private void createExampleMap() {
+  /**
+   * Get the root stack pane that is used to display elements in the view.
+   *
+   * @return A StackPane JavaFX object that is added to for this view.
+   */
+  public StackPane getPane() {
+    return myPane;
+  }
+
+  private void createMap() {
     loadConfigFromFile();
     loadGameViewFromConfig();
-    this.getChildren().add(myGameView);
+    myPane.getChildren().add(myGameView.getRoot());
     updateGameStateFromConfigurationFile();
   }
 
@@ -56,38 +79,43 @@ public class GamePlayerView extends StackPane {
   private void loadConfigFromFile() {
     JsonConfigParser configParser = new JsonConfigParser();
     try {
-      myConfigModel = configParser.loadFromFile(CURRENT_GAME_CONFIG_PATH + GAME_CONFIG_JSON);
+      myConfigModel = configParser.loadFromFile(
+          GAME_FOLDER + gameFolderName + "/" + GAME_CONFIG_JSON);
     } catch (ConfigException e) {
       LoggingManager.LOGGER.warn("Failed to reload updated config", e);
     }
   }
 
   private void loadGameViewFromConfig() {
-    LevelController levelController = new LevelController(myMainController, myConfigModel);
+    LevelController levelController = new LevelController(myMainController, myConfigModel,
+        isRandomized);
     if (levelController.getCurrentLevelMap() != null) {
       myGameView = new GameView(
           new GameContextRecord(levelController.getCurrentLevelMap(), myGameState),
           myConfigModel, levelController.getCurrentLevelIndex());
 
-      myGameView.setRestartAction(this::restartLevel);
       myGameView.setNextLevelAction(() -> loadNextLevel(levelController));
+      myGameView.setResetAction(() -> resetGame(levelController));
     }
   }
 
-  private void restartLevel() {
-    this.getChildren().clear();
-    // currently resets the score to 0. can change to set score to score at level start
+  private void resetGame(LevelController levelController) {
+    myPane.getChildren().clear();
+    myGameState.resetTimeElapsed();
+    levelController.resetAndUpdateConfig();
+    loadConfigFromFile();
     updateGameStateFromConfigurationFile();
     loadGameViewFromConfig();
-    this.getChildren().add(myGameView);
+    myPane.getChildren().add(myGameView.getRoot());
   }
 
   private void loadNextLevel(LevelController levelController) {
     if (levelController.hasNextLevel()) {
       levelController.incrementAndUpdateConfig();
-      this.getChildren().clear();
+      myPane.getChildren().clear();
+      loadConfigFromFile();
       loadGameViewFromConfig();
-      this.getChildren().add(myGameView);
+      myPane.getChildren().add(myGameView.getRoot());
     } else {
       LoggingManager.LOGGER.info("No more levels to load.");
     }

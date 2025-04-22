@@ -2,15 +2,21 @@ package oogasalad.engine.config;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.*;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import oogasalad.authoring.model.AuthoringModel;
 import oogasalad.authoring.model.LevelDraft;
-import oogasalad.engine.model.CollisionRule;
-import oogasalad.engine.model.EntityPlacement;
-import oogasalad.engine.model.EntityType;
-
-import java.util.*;
-import oogasalad.engine.model.controlConfig.ControlConfig;
+import oogasalad.engine.config.util.ConditionSerializer;
+import oogasalad.engine.records.config.ModeConfigRecord;
+import oogasalad.engine.records.config.model.SpawnEventRecord;
+import oogasalad.engine.records.config.model.controlConfig.ControlConfigInterface;
+import oogasalad.engine.records.model.EntityTypeRecord;
+import oogasalad.engine.records.model.ModeChangeEventRecord;
 
 /**
  * Utility class for converting the internal AuthoringModel data structures into serializable JSON
@@ -21,9 +27,11 @@ import oogasalad.engine.model.controlConfig.ControlConfig;
  * <p>
  * All methods assume that the structure of the AuthoringModel is valid and complete.
  *
- * @author Will He
+ * @author Will He, Angela Predolac
  */
 public class JsonConfigBuilder {
+
+  private static final String ENTITY_TYPE = "entityType";
 
   /**
    * Builds the top-level game configuration (gameConfig.json) from the model. Includes metadata,
@@ -34,28 +42,23 @@ public class JsonConfigBuilder {
    * @return a JSON ObjectNode representing the game configuration
    */
   public ObjectNode buildGameConfig(AuthoringModel model, ObjectMapper mapper) {
+
     ObjectNode root = mapper.createObjectNode();
 
     // === metadata ===
-    ObjectNode metadata = root.putObject("metadata");
-    metadata.put("gameTitle", model.getGameTitle());
-    metadata.put("author", model.getAuthor());
-    metadata.put("gameDescription", model.getGameDescription());
+    writeMetaData(model, root);
 
     // === defaultSettings ===
     ObjectNode defaultSettings = root.putObject("defaultSettings");
     defaultSettings.put("gameSpeed", model.getDefaultSettings().gameSpeed());
     defaultSettings.put("startingLives", model.getDefaultSettings().startingLives());
     defaultSettings.put("initialScore", model.getDefaultSettings().initialScore());
-    // TODO: add these to settings
-    defaultSettings.put("scoreStrategy", "Cumulative"); // TODO: remove hardcoded value
 
     // === win conditions ===
-    // TODO: remove hard coded win condition and replace with settings from authoring environment
-    ObjectNode winCondition = mapper.createObjectNode();
-    winCondition.put("type", "EntityBased");
-    winCondition.put("entityType", "dot");
-    defaultSettings.set("winCondition", winCondition);
+    defaultSettings.set("winCondition",
+        ConditionSerializer.serializeFlat(model.getDefaultSettings().winCondition(), mapper));
+    defaultSettings.set("loseCondition",
+        ConditionSerializer.serializeFlat(model.getDefaultSettings().loseCondition(), mapper));
 
     // === levels ===
     ArrayNode levels = root.putArray("levels");
@@ -73,6 +76,14 @@ public class JsonConfigBuilder {
     return root;
   }
 
+  private static void writeMetaData(AuthoringModel model, ObjectNode root) {
+    ObjectNode metadata = root.putObject("metadata");
+    metadata.put("gameTitle", model.getGameTitle() == null ? "" : model.getGameTitle());
+    metadata.put("author", model.getAuthor() == null ? "" : model.getAuthor());
+    metadata.put("gameDescription",
+        model.getGameDescription() == null ? "" : model.getGameDescription());
+  }
+
   /**
    * Builds a JSON representation for a level configuration. Includes entity ID mappings, level
    * settings, and tile layout strings.
@@ -86,6 +97,7 @@ public class JsonConfigBuilder {
       ObjectMapper mapper) {
     ObjectNode root = mapper.createObjectNode();
 
+    // === entity mappings ===
     ArrayNode mappings = root.putArray("entityMappings");
     entityToIdMap.forEach((name, id) -> {
       ObjectNode entry = mapper.createObjectNode();
@@ -94,11 +106,12 @@ public class JsonConfigBuilder {
       mappings.add(entry);
     });
 
+    // === map info ===
     ObjectNode settings = root.putObject("mapInfo");
     settings.put("width", draft.getWidth());
     settings.put("height", draft.getHeight());
-    settings.put("edgePolicy", draft.getEdgePolicy());
 
+    // === layout ===
     ArrayNode layout = root.putArray("layout");
     double tileSize = 40.0;
     double threshold = 1.0;
@@ -108,7 +121,6 @@ public class JsonConfigBuilder {
       for (int col = 0; col < draft.getWidth(); col++) {
         double x = col * tileSize;
         double y = row * tileSize;
-
         Optional<EntityPlacement> opt = draft.findEntityPlacementAt(x, y, threshold);
         if (opt.isPresent()) {
           EntityPlacement placement = opt.get();
@@ -122,16 +134,45 @@ public class JsonConfigBuilder {
       layout.add(String.join(" ", rowTiles));
     }
 
-    // === spawn events ===
-    ArrayNode spawnEvents = root.putArray("spawnEvents");
-    // TODO: Implement spawn events
-
-    // === mode change events ===
-    ArrayNode modeChangeEvents = root.putArray("modeChangeEvents");
-    // TODO: Implement mode change events
+    // === spawn and mode change events ===
+    serializeSpawnEvents(draft, entityToIdMap, mapper, root.putArray("spawnEvents"));
+    serializeModeChangeEvents(draft, entityToIdMap, mapper, root.putArray("modeChangeEvents"));
 
     return root;
   }
+
+  private void serializeSpawnEvents(LevelDraft draft, Map<String, Integer> idMap,
+      ObjectMapper mapper, ArrayNode array) {
+    for (SpawnEventRecord record : draft.getSpawnEvents()) {
+      ObjectNode event = mapper.createObjectNode();
+      event.put(ENTITY_TYPE, String.valueOf(idMap.get(record.entityType().type())));
+      event.put("x", record.x());
+      event.put("y", record.y());
+      event.put("mode", record.mode());
+
+      event.set("spawnCondition", safeSerializeCondition(record.spawnCondition(), mapper));
+      if (record.despawnCondition() != null) {
+        event.set("despawnCondition",
+            safeSerializeCondition(record.despawnCondition(), mapper));
+      }
+
+      array.add(event);
+    }
+  }
+
+  private void serializeModeChangeEvents(LevelDraft draft, Map<String, Integer> idMap,
+      ObjectMapper mapper, ArrayNode array) {
+    for (ModeChangeEventRecord record : draft.getModeChangeEvents()) {
+      ObjectNode event = mapper.createObjectNode();
+      event.put(ENTITY_TYPE, String.valueOf(idMap.get(record.entityType().type())));
+      event.put("currentMode", record.currentMode());
+      event.put("nextMode", record.nextMode());
+
+      event.set("changeCondition", safeSerializeCondition(record.changeCondition(), mapper));
+      array.add(event);
+    }
+  }
+
 
   /**
    * Determines the mode index (e.g., "1.0" → 0) based on the placement's mode name.
@@ -140,7 +181,7 @@ public class JsonConfigBuilder {
    * @return the index of the mode in the EntityType's mode list
    */
   private int getModeIndex(EntityPlacement placement) {
-    EntityType type = placement.getType();
+    EntityTypeRecord type = placement.getType();
     String modeName = placement.getMode();
     List<String> modeList = new ArrayList<>(type.modes().keySet());
     return modeList.indexOf(modeName);
@@ -154,50 +195,53 @@ public class JsonConfigBuilder {
    * @param mapper the Jackson ObjectMapper instance
    * @return a JSON ObjectNode representing the entity type
    */
-  public ObjectNode buildEntityTypeConfig(EntityType type, ObjectMapper mapper) {
+  public ObjectNode buildEntityTypeConfig(EntityTypeRecord type, ObjectMapper mapper) {
     ObjectNode root = mapper.createObjectNode();
-    ObjectNode entityTypeNode = root.putObject("entityType");
+    ObjectNode entityTypeNode = root.putObject(ENTITY_TYPE);
 
     addEntityBasics(type, entityTypeNode);
-    addControlConfig(type.controlConfig(), entityTypeNode, mapper);
-    addMovementSpeed(type, entityTypeNode);
-    addModesArray(type, root);
+    addEntityBlocks(type, entityTypeNode);
+    addModesArray(type, root, mapper);
 
     return root;
   }
 
-  private void addEntityBasics(EntityType type, ObjectNode entityTypeNode) {
+  private void addEntityBasics(EntityTypeRecord type, ObjectNode entityTypeNode) {
     entityTypeNode.put("name", type.type());
   }
 
-  private void addControlConfig(ControlConfig config, ObjectNode entityTypeNode,
+  private void addEntityBlocks(EntityTypeRecord type, ObjectNode entityTypeNode) {
+    ArrayNode blocksArray = entityTypeNode.putArray("blocks");
+    for (String block : type.blocks()) {
+      blocksArray.add(block);
+    }
+  }
+
+
+  private void addControlConfig(ControlConfigInterface config, ObjectNode entityTypeNode,
       ObjectMapper mapper) {
     JsonNode serialized = mapper.valueToTree(config);
     entityTypeNode.set("controlConfig", serialized);
   }
 
-  private void addMovementSpeed(EntityType type, ObjectNode entityTypeNode) {
-    ModeConfig defaultMode = type.modes().get("Default");
-    if (defaultMode != null) {
-      entityTypeNode.put("movementSpeed", defaultMode.entityProperties().movementSpeed());
-    }
-  }
-
-  private void addModesArray(EntityType type, ObjectNode root) {
+  private void addModesArray(EntityTypeRecord type, ObjectNode root, ObjectMapper mapper) {
     ArrayNode modesArray = root.putArray("modes");
 
-    for (ModeConfig mode : type.modes().values()) {
+    for (ModeConfigRecord mode : type.modes().values()) {
       ObjectNode modeNode = modesArray.addObject();
       modeNode.put("name", mode.name());
 
       ObjectNode imageNode = modeNode.putObject("image");
       imageNode.put("imagePath", getImagePath(mode.image().imagePath()));
 
-      // Replace with actual values if ModeConfig/Image provides them
-      imageNode.put("tileWidth", 14);
-      imageNode.put("tileHeight", 14);
-      imageNode.put("tilesToCycle", 1);
-      imageNode.put("animationSpeed", 2);
+      imageNode.put("tileWidth", mode.image().tileWidth());
+      imageNode.put("tileHeight", mode.image().tileHeight());
+      imageNode.put("tilesToCycle", mode.image().tilesToCycle());
+      imageNode.put("animationSpeed", mode.image().animationSpeed());
+
+      addControlConfig(mode.controlConfig(), modeNode, mapper);
+
+      modeNode.put("movementSpeed", mode.movementSpeed());
     }
   }
 
@@ -209,7 +253,7 @@ public class JsonConfigBuilder {
    * @param entityTypeMap the map of entity names to types
    * @return a map of entity names to unique integer IDs
    */
-  public Map<String, Integer> assignIds(Map<String, EntityType> entityTypeMap) {
+  public Map<String, Integer> assignIds(Map<String, EntityTypeRecord> entityTypeMap) {
     Map<String, Integer> result = new HashMap<>();
     int id = 1;
 
@@ -224,6 +268,18 @@ public class JsonConfigBuilder {
     // Extract just the file name from the full path
     String fileName = fullPath.substring(fullPath.lastIndexOf('/') + 1);
     return "assets/" + fileName;
+  }
+
+  private JsonNode safeSerializeCondition(Object condition, ObjectMapper mapper) {
+    JsonNode serialized = ConditionSerializer.serialize(condition, mapper);
+    JsonNode maybeDoubleSerialized = serialized.get("parameters");
+
+    // check if "parameters" itself contains a nested "type"
+    if (maybeDoubleSerialized != null && maybeDoubleSerialized.has("type")) {
+      // This was already serialized – unwrap it
+      return maybeDoubleSerialized;
+    }
+    return serialized;
   }
 
 }
