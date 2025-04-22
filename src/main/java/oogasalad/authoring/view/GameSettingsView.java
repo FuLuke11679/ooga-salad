@@ -22,7 +22,8 @@ import oogasalad.engine.utility.LanguageManager;
 import oogasalad.engine.utility.LoggingManager;
 
 import java.lang.reflect.Constructor;
-import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -48,12 +49,13 @@ public class GameSettingsView {
   private final Map<String, Class<?>> loseConditionClasses = new HashMap<>();
 
 
-  // Constants for win condition types
-  private static final String WIN_CONDITION_SURVIVE_FOR_TIME = "SurviveForTime";
-  private static final String WIN_CONDITION_ENTITY_BASED = "EntityBased";
+  // Maps to store condition display information
+  private final Map<String, String> winConditionLabels = new HashMap<>();
+  private final Map<String, String> loseConditionLabels = new HashMap<>();
 
-  // Constants for lose condition types
-  private static final String LOSE_CONDITION_LIVES_BASED = "LivesBased";
+  // Maps to store condition parameter types
+  private final Map<String, Class<?>[]> winConditionParamTypes = new HashMap<>();
+  private final Map<String, Class<?>[]> loseConditionParamTypes = new HashMap<>();
 
   private final AuthoringController controller;
   private SettingsRecord gameSettings;
@@ -95,23 +97,20 @@ public class GameSettingsView {
     try {
       Class<?> winConditionInterface = Class.forName(WIN_CONDITION_PACKAGE + ".WinConditionInterface");
       winConditionClasses.putAll(findConditionClasses(WIN_CONDITION_PACKAGE, winConditionInterface));
+      setupConditionMetadata(winConditionClasses, winConditionLabels, winConditionParamTypes);
 
       Class<?> loseConditionInterface = Class.forName(LOSE_CONDITION_PACKAGE + ".LoseConditionInterface");
       loseConditionClasses.putAll(findConditionClasses(LOSE_CONDITION_PACKAGE, loseConditionInterface));
+      setupConditionMetadata(loseConditionClasses, loseConditionLabels, loseConditionParamTypes);
 
       if (winConditionClasses.isEmpty()) {
         LoggingManager.LOGGER.warn("No win condition classes found via reflection. Using hardcoded defaults.");
-        Class<?> surviveForTimeClass = Class.forName(WIN_CONDITION_PACKAGE + ".SurviveForTimeConditionRecord");
-        Class<?> entityBasedClass = Class.forName(WIN_CONDITION_PACKAGE + ".EntityBasedConditionRecord");
-
-        winConditionClasses.put(WIN_CONDITION_SURVIVE_FOR_TIME, surviveForTimeClass);
-        winConditionClasses.put(WIN_CONDITION_ENTITY_BASED, entityBasedClass);
+        loadDefaultWinConditions();
       }
 
       if (loseConditionClasses.isEmpty()) {
         LoggingManager.LOGGER.warn("No lose condition classes found via reflection. Using hardcoded defaults.");
-        Class<?> livesBasedClass = Class.forName(LOSE_CONDITION_PACKAGE + ".LivesBasedConditionRecord");
-        loseConditionClasses.put(LOSE_CONDITION_LIVES_BASED, livesBasedClass);
+        loadDefaultLoseConditions();
       }
 
       LoggingManager.LOGGER.info("Loaded {} win condition classes and {} lose condition classes",
@@ -119,19 +118,111 @@ public class GameSettingsView {
 
     } catch (ClassNotFoundException e) {
       LoggingManager.LOGGER.error("Error loading condition interfaces", e);
+      loadDefaultConditions();
+    }
+  }
+
+  /**
+   * Setup metadata for condition classes by using reflection
+   */
+  private void setupConditionMetadata(
+          Map<String, Class<?>> conditionClasses,
+          Map<String, String> conditionLabels,
+          Map<String, Class<?>[]> paramTypes) {
+
+    for (Map.Entry<String, Class<?>> entry : conditionClasses.entrySet()) {
+      String conditionType = entry.getKey();
+      Class<?> conditionClass = entry.getValue();
+
+      // Set default label
+      conditionLabels.put(conditionType, conditionType + " Value");
 
       try {
-        Class<?> surviveForTimeClass = Class.forName(WIN_CONDITION_PACKAGE + ".SurviveForTimeConditionRecord");
-        Class<?> entityBasedClass = Class.forName(WIN_CONDITION_PACKAGE + ".EntityBasedConditionRecord");
-        Class<?> livesBasedClass = Class.forName(LOSE_CONDITION_PACKAGE + ".LivesBasedConditionRecord");
+        // Try to find labels from class annotations or constants
+        for (Field field : conditionClass.getDeclaredFields()) {
+          if (field.getName().equals("LABEL") || field.getName().contains("LABEL")) {
+            field.setAccessible(true);
+            Object labelValue = field.get(null);
+            if (labelValue instanceof String) {
+              conditionLabels.put(conditionType, (String) labelValue);
+              break;
+            }
+          }
+        }
 
-        winConditionClasses.put(WIN_CONDITION_SURVIVE_FOR_TIME, surviveForTimeClass);
-        winConditionClasses.put(WIN_CONDITION_ENTITY_BASED, entityBasedClass);
-        loseConditionClasses.put(LOSE_CONDITION_LIVES_BASED, livesBasedClass);
-      } catch (ClassNotFoundException ex) {
-        LoggingManager.LOGGER.error("Critical error: Could not load default condition classes", ex);
+        // Find parameter types from constructors
+        Constructor<?>[] constructors = conditionClass.getDeclaredConstructors();
+        for (Constructor<?> constructor : constructors) {
+          // Find the constructor with the most parameters (assuming it's the most detailed one)
+          if (paramTypes.get(conditionType) == null ||
+                  constructor.getParameterTypes().length > paramTypes.get(conditionType).length) {
+            paramTypes.put(conditionType, constructor.getParameterTypes());
+          }
+        }
+      } catch (Exception e) {
+        LoggingManager.LOGGER.warn("Error setting up metadata for condition: " + conditionType, e);
       }
     }
+
+    // Set default labels if we couldn't find them through reflection
+    if (!conditionLabels.containsKey("SurviveForTime")) {
+      conditionLabels.put("SurviveForTime", LanguageManager.getMessage("SURVIVE_TIME_SECONDS"));
+    }
+    if (!conditionLabels.containsKey("EntityBased")) {
+      conditionLabels.put("EntityBased", LanguageManager.getMessage("ENTITY_TYPE"));
+    }
+    if (!conditionLabels.containsKey("LivesBased")) {
+      conditionLabels.put("LivesBased", LanguageManager.getMessage("LIVES_REMAINING"));
+    }
+  }
+
+  /**
+   * Load default win condition classes when reflection fails
+   */
+  private void loadDefaultWinConditions() {
+    try {
+      Class<?> surviveForTimeClass = Class.forName(WIN_CONDITION_PACKAGE + ".SurviveForTimeConditionRecord");
+      Class<?> entityBasedClass = Class.forName(WIN_CONDITION_PACKAGE + ".EntityBasedConditionRecord");
+
+      winConditionClasses.put("SurviveForTime", surviveForTimeClass);
+      winConditionClasses.put("EntityBased", entityBasedClass);
+
+      // Setup parameter types
+      winConditionParamTypes.put("SurviveForTime", new Class<?>[] { int.class });
+      winConditionParamTypes.put("EntityBased", new Class<?>[] { String.class });
+
+      // Setup labels
+      winConditionLabels.put("SurviveForTime", LanguageManager.getMessage("SURVIVE_TIME_SECONDS"));
+      winConditionLabels.put("EntityBased", LanguageManager.getMessage("ENTITY_TYPE"));
+    } catch (ClassNotFoundException ex) {
+      LoggingManager.LOGGER.error("Critical error: Could not load default win condition classes", ex);
+    }
+  }
+
+  /**
+   * Load default lose condition classes when reflection fails
+   */
+  private void loadDefaultLoseConditions() {
+    try {
+      Class<?> livesBasedClass = Class.forName(LOSE_CONDITION_PACKAGE + ".LivesBasedConditionRecord");
+      loseConditionClasses.put("LivesBased", livesBasedClass);
+
+      // Setup parameter types
+      loseConditionParamTypes.put("LivesBased", new Class<?>[] {});
+
+      // Setup labels
+      loseConditionLabels.put("LivesBased", LanguageManager.getMessage("LIVES_REMAINING"));
+    } catch (ClassNotFoundException ex) {
+      LoggingManager.LOGGER.error("Critical error: Could not load default lose condition classes", ex);
+    }
+  }
+
+  /**
+   * Load both default win and lose condition classes
+   */
+  private void loadDefaultConditions() {
+    loadDefaultWinConditions();
+    loadDefaultLoseConditions();
   }
 
   /**
@@ -257,31 +348,100 @@ public class GameSettingsView {
 
   private void updateWinConditionValueLabel() {
     String selectedType = winConditionTypeComboBox.getValue();
-    if (WIN_CONDITION_SURVIVE_FOR_TIME.equals(selectedType)) {
-      winConditionValueLabel.setText(LanguageManager.getMessage("SURVIVE_TIME_SECONDS"));
-    } else if (WIN_CONDITION_ENTITY_BASED.equals(selectedType)) {
-      winConditionValueLabel.setText(LanguageManager.getMessage("ENTITY_TYPE"));
-    }
+    String label = winConditionLabels.getOrDefault(selectedType,
+            LanguageManager.getMessage("WIN_CONDITION_VALUE"));
+    winConditionValueLabel.setText(label);
   }
 
-  private String getWinConditionType() {
-    WinConditionInterface condition = gameSettings.winCondition();
-    if (condition instanceof SurviveForTimeConditionRecord) {
-      return WIN_CONDITION_SURVIVE_FOR_TIME;
-    } else if (condition instanceof EntityBasedConditionRecord) {
-      return WIN_CONDITION_ENTITY_BASED;
+  /**
+   * Get the condition type from a condition object using reflection
+   *
+   * @param condition The condition object
+   * @return The simplified type name
+   */
+  private String getConditionType(Object condition) {
+    if (condition == null) {
+      return "";
     }
-    return WIN_CONDITION_SURVIVE_FOR_TIME; // Default
+    String className = condition.getClass().getSimpleName();
+    // Remove "Record" suffix if present
+    if (className.endsWith(RECORD_SUFFIX)) {
+      className = className.substring(0, className.length() - RECORD_SUFFIX.length());
+    }
+
+    return className;
+  }
+
+  /**
+   * Get value from a condition using reflection
+   *
+   * @param condition The condition object
+   * @return The value as a string, or a default value
+   */
+  private String getConditionValue(Object condition) {
+    if (condition == null) {
+      return "";
+    }
+
+    try {
+      // Try to find the primary value field or getter
+      for (Method method : condition.getClass().getDeclaredMethods()) {
+        if (method.getParameterCount() == 0 &&
+                !method.getName().equals("hashCode") &&
+                !method.getName().equals("toString") &&
+                !method.getName().equals("getClass") &&
+                !method.getReturnType().equals(void.class)) {
+
+          Object result = method.invoke(condition);
+          if (result != null) {
+            return result.toString();
+          }
+        }
+      }
+
+      // If no getter method found, try fields
+      for (Field field : condition.getClass().getDeclaredFields()) {
+        field.setAccessible(true);
+        Object value = field.get(condition);
+        if (value != null) {
+          return value.toString();
+        }
+      }
+    } catch (Exception e) {
+      LoggingManager.LOGGER.warn("Error getting condition value", e);
+    }
+
+    // Fallback to specific condition types for backward compatibility
+    if (condition instanceof SurviveForTimeConditionRecord surviveCondition) {
+      try {
+        Field field = surviveCondition.getClass().getDeclaredField("amount");
+        field.setAccessible(true);
+        return field.get(surviveCondition).toString();
+      } catch (Exception e) {
+        return "5"; // Default fallback
+      }
+    } else if (condition instanceof EntityBasedConditionRecord entityCondition) {
+      try {
+        Field field = entityCondition.getClass().getDeclaredField("entityType");
+        field.setAccessible(true);
+        return (String) field.get(entityCondition);
+      } catch (Exception e) {
+        return "dot"; // Default fallback
+      }
+    } else if (condition instanceof LivesBasedConditionRecord) {
+      return String.valueOf(gameSettings.startingLives());
+    }
+
+    return ""; // Default fallback
+  }
+
+
+  private String getWinConditionType() {
+    return getConditionType(gameSettings.winCondition());
   }
 
   private String getWinConditionValue() {
-    WinConditionInterface condition = gameSettings.winCondition();
-    if (condition instanceof SurviveForTimeConditionRecord(int amount)) {
-      return String.valueOf(amount);
-    } else if (condition instanceof EntityBasedConditionRecord(String entityType)) {
-      return entityType;
-    }
-    return "5"; // Default time
+    return getConditionValue(gameSettings.winCondition());
   }
 
   private HBox getHBox() {
@@ -362,6 +522,11 @@ public class GameSettingsView {
     winConditionTypeComboBox.setValue(getWinConditionType());
     winConditionValueField.setText(getWinConditionValue());
     updateWinConditionValueLabel();
+
+    // Update lose condition fields
+    loseConditionTypeComboBox.setValue(getLoseConditionType());
+    loseConditionValueField.setText(getLoseConditionValue());
+    updateLoseConditionValueLabel();
   }
 
   /**
@@ -410,7 +575,7 @@ public class GameSettingsView {
   private void createWinConditionComponents() {
     // Create win condition type dropdown
     winConditionTypeComboBox = new ComboBox<>(FXCollections.observableArrayList(
-            WIN_CONDITION_SURVIVE_FOR_TIME, WIN_CONDITION_ENTITY_BASED));
+            winConditionClasses.keySet()));
     winConditionTypeComboBox.setValue(getWinConditionType());
     winConditionTypeComboBox.setPrefWidth(150);
 
@@ -429,7 +594,7 @@ public class GameSettingsView {
   private void createLoseConditionComponents() {
     // Create lose condition type dropdown
     loseConditionTypeComboBox = new ComboBox<>(FXCollections.observableArrayList(
-            LOSE_CONDITION_LIVES_BASED));
+            loseConditionClasses.keySet()));
     loseConditionTypeComboBox.setValue(getLoseConditionType());
     loseConditionTypeComboBox.setPrefWidth(150);
 
@@ -443,44 +608,36 @@ public class GameSettingsView {
   }
 
   private String getLoseConditionType() {
-    LoseConditionInterface condition = gameSettings.loseCondition();
-
-    // Use reflection to determine the condition type
-    String className = condition.getClass().getSimpleName();
-    // Remove "Record" suffix if present
-    if (className.endsWith(RECORD_SUFFIX)) {
-      className = className.substring(0, className.length() - RECORD_SUFFIX.length());
-    }
-
-    return className;
+    return getConditionType(gameSettings.loseCondition());
   }
 
   private String getLoseConditionValue() {
-    return String.valueOf(gameSettings.startingLives());
+    return getConditionValue(gameSettings.loseCondition());
   }
 
   private void updateLoseConditionValueLabel() {
     String selectedType = loseConditionTypeComboBox.getValue();
-    if (LOSE_CONDITION_LIVES_BASED.equals(selectedType)) {
-      loseConditionValueLabel.setText(LanguageManager.getMessage("LIVES_REMAINING"));
-    }
+    String label = loseConditionLabels.getOrDefault(selectedType,
+            LanguageManager.getMessage("LOSE_CONDITION_VALUE"));
+    loseConditionValueLabel.setText(label);
   }
 
   private LoseConditionInterface createLoseConditionFromUI() {
     String typeName = loseConditionTypeComboBox.getValue();
-    Class<?> conditionClass = loseConditionClasses.get(typeName);
+    String value = loseConditionValueField.getText();
 
-    if (conditionClass != null) {
-      try {
-        // For LivesBasedConditionRecord, create a new instance using no-arg constructor
-        return (LoseConditionInterface) conditionClass.getDeclaredConstructor().newInstance();
-      } catch (InstantiationException | IllegalAccessException | NoSuchMethodException | InvocationTargetException e) {
-        LoggingManager.LOGGER.error("Error creating lose condition instance", e);
+    try {
+      Class<?> conditionClass = loseConditionClasses.get(typeName);
+      if (conditionClass == null) {
+        LoggingManager.LOGGER.warn("Lose condition class not found for type: {}", typeName);
+        return new LivesBasedConditionRecord();
       }
-    }
 
-    // Default to lives-based condition
-    return new LivesBasedConditionRecord();
+      return createConditionInstance(conditionClass, typeName, value, loseConditionParamTypes);
+    } catch (Exception e) {
+      LoggingManager.LOGGER.error("Error creating lose condition", e);
+      return new LivesBasedConditionRecord();
+    }
   }
 
   private WinConditionInterface createWinConditionFromUI() {
@@ -496,60 +653,57 @@ public class GameSettingsView {
       }
 
       // Create the condition instance using the appropriate helper method
-      return createWinConditionInstance(conditionClass, typeName, value);
-    } catch (Exception e) {
+      return createConditionInstance(conditionClass, typeName, value, winConditionParamTypes);    } catch (Exception e) {
       LoggingManager.LOGGER.error("Error creating win condition", e);
       return createDefaultWinCondition();
     }
   }
 
   /**
-   * Helper method to create a win condition instance with the correct parameters
+   * Generic method to create a condition instance with reflection
    *
    * @param conditionClass The class to instantiate
-   * @param typeName The type name (for parameter type determination)
+   * @param typeName The type name
    * @param value The parameter value from the UI
-   * @return A WinConditionInterface instance
+   * @param paramTypesMap Map containing parameter type information
+   * @return A condition instance
    */
-  private WinConditionInterface createWinConditionInstance(Class<?> conditionClass, String typeName, String value)
-          throws ReflectiveOperationException {
+  @SuppressWarnings("unchecked")
+  private <T> T createConditionInstance(
+          Class<?> conditionClass,
+          String typeName,
+          String value,
+          Map<String, Class<?>[]> paramTypesMap) throws ReflectiveOperationException {
 
-    // Get parameter type and parsed value based on the condition type
-    Object[] constructorArgs = getConstructorArgsForType(typeName, value);
-    Class<?>[] paramTypes = getParameterTypesForType(typeName);
+    // Get parameter types for this condition type
+    Class<?>[] paramTypes = paramTypesMap.getOrDefault(typeName, new Class<?>[0]);
 
-    // Get the constructor and create the instance
-    Constructor<?> constructor = conditionClass.getDeclaredConstructor(paramTypes);
-    return (WinConditionInterface) constructor.newInstance(constructorArgs);
-  }
+    if (paramTypes.length == 0) {
+      // No-arg constructor
+      Constructor<?> constructor = conditionClass.getDeclaredConstructor();
+      return (T) constructor.newInstance();
+    } else if (paramTypes.length == 1) {
+      // Single-arg constructor
+      Constructor<?> constructor = conditionClass.getDeclaredConstructor(paramTypes[0]);
 
-  /**
-   * Gets the constructor parameter types for a given win condition type
-   *
-   * @param typeName The win condition type name
-   * @return An array of parameter types
-   */
-  private Class<?>[] getParameterTypesForType(String typeName) {
-    return switch (typeName) {
-      case WIN_CONDITION_SURVIVE_FOR_TIME -> new Class<?>[] { int.class };
-      case WIN_CONDITION_ENTITY_BASED -> new Class<?>[] { String.class };
-      default -> new Class<?>[0];
-    };
-  }
+      Object parsedValue;
+      if (paramTypes[0] == int.class || paramTypes[0] == Integer.class) {
+        parsedValue = parseIntWithDefault(value, 5);
+      } else if (paramTypes[0] == double.class || paramTypes[0] == Double.class) {
+        parsedValue = parseDoubleWithDefault(value, 1.0);
+      } else if (paramTypes[0] == boolean.class || paramTypes[0] == Boolean.class) {
+        parsedValue = Boolean.parseBoolean(value);
+      } else {
+        // Assume String or other types that can use the value directly
+        parsedValue = value.isEmpty() && paramTypes[0] == String.class ? "dot" : value;
+      }
 
-  /**
-   * Gets the constructor arguments for a given win condition type
-   *
-   * @param typeName The win condition type name
-   * @param value The value from the UI field
-   * @return An array of constructor arguments
-   */
-  private Object[] getConstructorArgsForType(String typeName, String value) {
-    return switch (typeName) {
-      case WIN_CONDITION_SURVIVE_FOR_TIME -> new Object[] { parseIntWithDefault(value, 5) };
-      case WIN_CONDITION_ENTITY_BASED -> new Object[] { value.isEmpty() ? "dot" : value };
-      default -> new Object[0];
-    };
+      return (T) constructor.newInstance(parsedValue);
+    } else {
+      // Multi-arg constructor - more complex case, would need to handle differently
+      LoggingManager.LOGGER.warn("Multi-argument constructor not supported for: " + typeName);
+      throw new UnsupportedOperationException("Multi-argument constructors not supported");
+    }
   }
 
   /**
@@ -562,6 +716,17 @@ public class GameSettingsView {
   private int parseIntWithDefault(String value, int defaultValue) {
     try {
       return Integer.parseInt(value);
+    } catch (NumberFormatException e) {
+      return defaultValue;
+    }
+  }
+
+  /**
+   * Parse a double with a default value if parsing fails
+   */
+  private double parseDoubleWithDefault(String value, double defaultValue) {
+    try {
+      return Double.parseDouble(value);
     } catch (NumberFormatException e) {
       return defaultValue;
     }
@@ -710,9 +875,9 @@ public class GameSettingsView {
           LoggingManager.LOGGER.info("Found condition class: {}", simpleName);
         }
       } catch (ClassNotFoundException e) {
-        LoggingManager.LOGGER.error("Error loading class: " + className, e);
+          LoggingManager.LOGGER.error("Error loading class: {}", className, e);
       } catch (Exception e) {
-        LoggingManager.LOGGER.error("Unexpected error processing class: " + className, e);
+          LoggingManager.LOGGER.error("Unexpected error processing class: {}", className, e);
       }
     }
   }
