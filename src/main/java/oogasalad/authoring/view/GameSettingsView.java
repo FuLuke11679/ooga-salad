@@ -155,16 +155,34 @@ public class GameSettingsView {
           Map<String, String> conditionLabels) {
 
     try {
-      for (Field field : conditionClass.getDeclaredFields()) {
-        if (field.getName().equals("LABEL") || field.getName().contains("LABEL")) {
-          field.setAccessible(true);
-          Object labelValue = field.get(null);
-          if (labelValue instanceof String) {
-            conditionLabels.put(conditionType, (String) labelValue);
-            return;
-          }
+      // Get all declared fields that might contain label information
+      Field[] labelFields = conditionClass.getDeclaredFields();
+
+      // Find the first field that matches our label criteria
+      for (Field field : labelFields) {
+        // Skip non-static fields
+        if (!java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
+          continue;
+        }
+
+        // Check if field name indicates it's a label
+        String fieldName = field.getName();
+        if (!fieldName.contains("LABEL")) {
+          continue;
+        }
+
+        // Try to extract the string value
+        field.setAccessible(true);
+        Object value = field.get(null);
+
+        // Update the map if we found a string value
+        if (value instanceof String) {
+          conditionLabels.put(conditionType, (String)value);
+          return; // Exit once we find a match
         }
       }
+
+      // If we get here, no label field was found - map keeps the default value
     } catch (Exception e) {
       LoggingManager.LOGGER.warn("Error finding label for condition: " + conditionType, e);
     }
