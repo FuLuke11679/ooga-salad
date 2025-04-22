@@ -813,32 +813,85 @@ public class GameSettingsView {
     // Get parameter types for this condition type
     Class<?>[] paramTypes = paramTypesMap.getOrDefault(typeName, new Class<?>[0]);
 
+    // Handle different constructor patterns
     if (paramTypes.length == 0) {
-      // No-arg constructor
-      Constructor<?> constructor = conditionClass.getDeclaredConstructor();
-      return (T) constructor.newInstance();
+      return createNoArgInstance(conditionClass);
     } else if (paramTypes.length == 1) {
-      // Single-arg constructor
-      Constructor<?> constructor = conditionClass.getDeclaredConstructor(paramTypes[0]);
-
-      Object parsedValue;
-      if (paramTypes[0] == int.class || paramTypes[0] == Integer.class) {
-        parsedValue = parseIntWithDefault(value, 5);
-      } else if (paramTypes[0] == double.class || paramTypes[0] == Double.class) {
-        parsedValue = parseDoubleWithDefault(value, 1.0);
-      } else if (paramTypes[0] == boolean.class || paramTypes[0] == Boolean.class) {
-        parsedValue = Boolean.parseBoolean(value);
-      } else {
-        // Assume String or other types that can use the value directly
-        parsedValue = value.isEmpty() && paramTypes[0] == String.class ? "dot" : value;
-      }
-
-      return (T) constructor.newInstance(parsedValue);
+      return createSingleArgInstance(conditionClass, paramTypes[0], value);
     } else {
-      // Multi-arg constructor - more complex case, would need to handle differently
       LoggingManager.LOGGER.warn("Multi-argument constructor not supported for: " + typeName);
       throw new UnsupportedOperationException("Multi-argument constructors not supported");
     }
+  }
+
+  /**
+   * Create an instance using a no-argument constructor
+   */
+  @SuppressWarnings("unchecked")
+  private <T> T createNoArgInstance(Class<?> clazz) throws ReflectiveOperationException {
+    Constructor<?> constructor = clazz.getDeclaredConstructor();
+    return (T) constructor.newInstance();
+  }
+
+  /**
+   * Create an instance using a single-argument constructor
+   */
+  @SuppressWarnings("unchecked")
+  private <T> T createSingleArgInstance(
+          Class<?> clazz,
+          Class<?> paramType,
+          String value) throws ReflectiveOperationException {
+
+    // Get the constructor
+    Constructor<?> constructor = clazz.getDeclaredConstructor(paramType);
+
+    // Convert the value to the appropriate type
+    Object parsedValue = convertStringToType(value, paramType);
+
+    // Create the instance
+    return (T) constructor.newInstance(parsedValue);
+  }
+
+  /**
+   * Convert a string value to the specified type
+   */
+  private Object convertStringToType(String value, Class<?> targetType) {
+    // Handle primitive types and their wrapper classes
+    if (targetType == int.class || targetType == Integer.class) {
+      return parseIntWithDefault(value, 5);
+    }
+
+    if (targetType == double.class || targetType == Double.class) {
+      return parseDoubleWithDefault(value, 1.0);
+    }
+
+    if (targetType == boolean.class || targetType == Boolean.class) {
+      return Boolean.parseBoolean(value);
+    }
+
+    if (targetType == long.class || targetType == Long.class) {
+      try {
+        return Long.parseLong(value);
+      } catch (NumberFormatException e) {
+        return 0L;
+      }
+    }
+
+    if (targetType == float.class || targetType == Float.class) {
+      try {
+        return Float.parseFloat(value);
+      } catch (NumberFormatException e) {
+        return 0.0f;
+      }
+    }
+
+    // Handle String type with default values for empty strings
+    if (targetType == String.class) {
+      return value.isEmpty() ? "dot" : value;
+    }
+
+    // Default case - just return the string value
+    return value;
   }
 
   /**
