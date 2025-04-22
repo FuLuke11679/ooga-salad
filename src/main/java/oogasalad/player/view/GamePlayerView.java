@@ -2,6 +2,7 @@ package oogasalad.player.view;
 
 import static oogasalad.engine.utility.constants.GameConfig.WIDTH;
 
+import java.io.IOException;
 import javafx.scene.layout.StackPane;
 import oogasalad.engine.config.JsonConfigParser;
 import oogasalad.engine.controller.MainController;
@@ -12,6 +13,7 @@ import oogasalad.engine.records.config.model.SaveConfigRecord;
 import oogasalad.engine.utility.LoggingManager;
 import oogasalad.player.controller.LevelController;
 import oogasalad.player.model.GameStateInterface;
+import oogasalad.player.model.save.GameSessionManager;
 
 /**
  * The view that displays only the game grid.
@@ -29,6 +31,7 @@ public class GamePlayerView {
   private final MainController myMainController;
   private final GameStateInterface myGameState;
   private final boolean isRandomized;
+  private final GameSessionManager myGameSessionManager;
   private GameView myGameView;
   private ConfigModelRecord myConfigModel = null;
   private SaveConfigRecord mySaveConfig;
@@ -45,12 +48,23 @@ public class GamePlayerView {
     myMainController = controller;
     myGameState = gameState;
     isRandomized = randomized;
+    myGameSessionManager = new GameSessionManager(gameFolderName);
 
     this.gameFolderName = gameFolderName;
 
     myPane.setPrefWidth(WIDTH);
     myPane.getStyleClass().add("game-player-view");
 
+    initializeSession();
+  }
+
+  private void initializeSession() {
+    loadConfigFromFile();
+    try {
+      myGameSessionManager.loadExistingSession();
+    } catch (IOException e) {
+      myGameSessionManager.startNewSession(myConfigModel);
+    }
     createMap();
   }
 
@@ -100,17 +114,14 @@ public class GamePlayerView {
   }
 
   private void resetGame(LevelController levelController) {
+    myGameSessionManager.resetSession(myConfigModel);
     myPane.getChildren().clear();
-    myGameState.resetTimeElapsed();
-    levelController.resetAndUpdateConfig();
-    loadConfigFromFile();
-    updateGameStateFromConfigurationFile();
-    loadGameViewFromConfig();
-    myPane.getChildren().add(myGameView.getRoot());
+    createMap();
   }
 
   private void loadNextLevel(LevelController levelController) {
     if (levelController.hasNextLevel()) {
+      myGameSessionManager.updateHighScoreIfNeeded(myGameState.getScore());
       levelController.incrementAndUpdateConfig();
       myPane.getChildren().clear();
       loadConfigFromFile();
@@ -120,6 +131,8 @@ public class GamePlayerView {
       LoggingManager.LOGGER.info("No more levels to load.");
     }
   }
+
+
 
   /**
    * Returns privately stored GameView.

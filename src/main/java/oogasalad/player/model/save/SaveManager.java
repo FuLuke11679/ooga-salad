@@ -33,4 +33,15 @@ public class SaveManager {
     File saveFile = new File(SAVE_FOLDER, saveName + ".json");
     return MAPPER.readValue(saveFile, SaveConfigRecord.class);
   }
+
+  /**
+   * Deletes a SaveConfig from a save name.
+   */
+  public static void deleteSave(String saveName) {
+    File saveFile = new File(SAVE_FOLDER, saveName + ".json");
+    if (saveFile.exists()) {
+      saveFile.delete();
+    }
+  }
+
 }
