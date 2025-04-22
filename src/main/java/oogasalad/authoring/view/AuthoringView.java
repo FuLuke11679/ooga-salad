@@ -18,8 +18,9 @@ import javafx.stage.Stage;
 import oogasalad.authoring.controller.AuthoringController;
 import oogasalad.authoring.view.canvas.CanvasView;
 import oogasalad.engine.LanguageManager;
+import oogasalad.engine.ThemeManager;
 import oogasalad.engine.config.ConfigException;
-import oogasalad.authoring.view.util.AuthoringTheme;
+import oogasalad.engine.view.components.Selector;
 
 /**
  * Top-level view for the Authoring Environment. Combines and arranges all major UI components
@@ -42,6 +43,7 @@ public class AuthoringView {
   private GameSettingsView gameSettingsView;
   private CollisionRuleEditorView collisionEditorView;
   private EntityPlacementView entityPlacementView;
+  private final ThemeManager myThemeManager;
 
   /**
    * Constructs the full authoring environment interface without a controller. The controller should
@@ -50,6 +52,7 @@ public class AuthoringView {
   public AuthoringView() {
     this.root = new BorderPane();
     this.controller = null;
+    myThemeManager = new ThemeManager((Stage) root.getScene().getWindow());
   }
 
   /**
@@ -176,9 +179,9 @@ public class AuthoringView {
 
     Menu themeMenu = new Menu("Theme");
 
-    for (AuthoringTheme theme : AuthoringTheme.values()) {
-      MenuItem themeItem = new MenuItem(theme.name());
-      themeItem.setOnAction(e -> applyTheme(theme));
+    for (String theme : myThemeManager.getAvailableThemes()) {
+      MenuItem themeItem = new MenuItem(theme);
+      themeItem.setOnAction(e -> switchTheme(theme));
       themeMenu.getItems().add(themeItem);
     }
 
@@ -186,27 +189,8 @@ public class AuthoringView {
     return menuBar;
   }
 
-  /**
-   * Applies the specified theme to the main authoring view and all major subcomponents.
-   * This method updates the background and text colors of key UI elements to match
-   * the selected theme's style.
-   * <p>
-   * The styles are applied inline via the JavaFX {@code setStyle()} method. This provides
-   * a lightweight and flexible way to dynamically update UI appearance without requiring
-   * external CSS files.
-   * </p>
-   *
-   * @param theme the {@link Theme} enum value representing the desired visual theme
-   */
-  private void applyTheme(AuthoringTheme theme) {
-    root.setStyle(theme.getStyle());
-    canvasView.getNode().setStyle(theme.getStyle());
-    selectorView.getRoot().setStyle(theme.getStyle());
-    entityTypeEditorView.getRoot().setStyle(theme.getStyle());
-    entityPlacementView.getNode().setStyle(theme.getStyle());
-    levelSelectorView.getRoot().setStyle(theme.getStyle());
-    levelSettingsView.getNode().setStyle(theme.getStyle());
-    gameSettingsView.getNode().setStyle(theme.getStyle());
+  private void switchTheme(String theme) {
+    myThemeManager.setTheme(theme);
   }
 
   /**
