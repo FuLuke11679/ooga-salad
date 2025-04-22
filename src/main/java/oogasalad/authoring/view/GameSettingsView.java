@@ -130,49 +130,93 @@ public class GameSettingsView {
           Map<String, String> conditionLabels,
           Map<String, Class<?>[]> paramTypes) {
 
-    for (Map.Entry<String, Class<?>> entry : conditionClasses.entrySet()) {
-      String conditionType = entry.getKey();
-      Class<?> conditionClass = entry.getValue();
+      // Process each condition class
+      conditionClasses.forEach((conditionType, conditionClass) -> {
+        // Set default label
+        conditionLabels.put(conditionType, conditionType + " Value");
 
-      // Set default label
-      conditionLabels.put(conditionType, conditionType + " Value");
+        // Find and set label metadata
+        findLabelForCondition(conditionType, conditionClass, conditionLabels);
 
-      try {
-        // Try to find labels from class annotations or constants
-        for (Field field : conditionClass.getDeclaredFields()) {
-          if (field.getName().equals("LABEL") || field.getName().contains("LABEL")) {
-            field.setAccessible(true);
-            Object labelValue = field.get(null);
-            if (labelValue instanceof String) {
-              conditionLabels.put(conditionType, (String) labelValue);
-              break;
-            }
+        // Find and set parameter type metadata
+        findParameterTypesForCondition(conditionType, conditionClass, paramTypes);
+      });
+
+      // Apply default labels for known condition types
+      applyDefaultLabels(conditionLabels);
+  }
+
+  /**
+   * Find and set label for a condition class using reflection
+   */
+  private void findLabelForCondition(
+          String conditionType,
+          Class<?> conditionClass,
+          Map<String, String> conditionLabels) {
+
+    try {
+      for (Field field : conditionClass.getDeclaredFields()) {
+        if (field.getName().equals("LABEL") || field.getName().contains("LABEL")) {
+          field.setAccessible(true);
+          Object labelValue = field.get(null);
+          if (labelValue instanceof String) {
+            conditionLabels.put(conditionType, (String) labelValue);
+            return;
           }
         }
-
-        // Find parameter types from constructors
-        Constructor<?>[] constructors = conditionClass.getDeclaredConstructors();
-        for (Constructor<?> constructor : constructors) {
-          // Find the constructor with the most parameters (assuming it's the most detailed one)
-          if (paramTypes.get(conditionType) == null ||
-                  constructor.getParameterTypes().length > paramTypes.get(conditionType).length) {
-            paramTypes.put(conditionType, constructor.getParameterTypes());
-          }
-        }
-      } catch (Exception e) {
-        LoggingManager.LOGGER.warn("Error setting up metadata for condition: " + conditionType, e);
       }
+    } catch (Exception e) {
+      LoggingManager.LOGGER.warn("Error finding label for condition: " + conditionType, e);
     }
+  }
 
-    // Set default labels if we couldn't find them through reflection
-    if (!conditionLabels.containsKey("SurviveForTime")) {
-      conditionLabels.put("SurviveForTime", LanguageManager.getMessage("SURVIVE_TIME_SECONDS"));
+  /**
+   * Find and set parameter types for a condition class using reflection
+   */
+  private void findParameterTypesForCondition(
+          String conditionType,
+          Class<?> conditionClass,
+          Map<String, Class<?>[]> paramTypes) {
+
+    try {
+      Class<?>[] bestParamTypes = null;
+      int maxParams = -1;
+
+      for (Constructor<?> constructor : conditionClass.getDeclaredConstructors()) {
+        int paramCount = constructor.getParameterTypes().length;
+        if (paramCount > maxParams) {
+          maxParams = paramCount;
+          bestParamTypes = constructor.getParameterTypes();
+        }
+      }
+
+      if (bestParamTypes != null) {
+        paramTypes.put(conditionType, bestParamTypes);
+      }
+    } catch (Exception e) {
+      LoggingManager.LOGGER.warn("Error finding parameter types for condition: " + conditionType, e);
     }
-    if (!conditionLabels.containsKey("EntityBased")) {
-      conditionLabels.put("EntityBased", LanguageManager.getMessage("ENTITY_TYPE"));
-    }
-    if (!conditionLabels.containsKey("LivesBased")) {
-      conditionLabels.put("LivesBased", LanguageManager.getMessage("LIVES_REMAINING"));
+  }
+
+  /**
+   * Apply default labels for known condition types if they weren't found through reflection
+   */
+  private void applyDefaultLabels(Map<String, String> conditionLabels) {
+    applyDefaultLabelIfMissing(conditionLabels, "SurviveForTime", "SURVIVE_TIME_SECONDS");
+    applyDefaultLabelIfMissing(conditionLabels, "EntityBased", "ENTITY_TYPE");
+    applyDefaultLabelIfMissing(conditionLabels, "LivesBased", "LIVES_REMAINING");
+  }
+
+  /**
+   * Helper method to apply a default label if it's missing
+   */
+  private void applyDefaultLabelIfMissing(
+          Map<String, String> conditionLabels,
+          String conditionType,
+          String messageKey) {
+
+    if (!conditionLabels.containsKey(conditionType)) {
+      conditionLabels.put(conditionType, LanguageManager.getMessage(messageKey));
     }
   }
 
