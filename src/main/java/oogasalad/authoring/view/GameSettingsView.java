@@ -445,58 +445,131 @@ public class GameSettingsView {
       return "";
     }
 
-    try {
-      // Try to find the primary value field or getter
-      for (Method method : condition.getClass().getDeclaredMethods()) {
-        if (method.getParameterCount() == 0 &&
-                !method.getName().equals("hashCode") &&
-                !method.getName().equals("toString") &&
-                !method.getName().equals("getClass") &&
-                !method.getReturnType().equals(void.class)) {
+    // Try different strategies in sequence
+    String value = tryGetValueFromMethods(condition);
+    if (!value.isEmpty()) {
+      return value;
+    }
 
+    value = tryGetValueFromFields(condition);
+    if (!value.isEmpty()) {
+      return value;
+    }
+
+    // If all else fails, use type-specific fallbacks
+    return getDefaultValueForCondition(condition);
+  }
+
+  /**
+   * Try to extract value from getter methods
+   */
+  private String tryGetValueFromMethods(Object condition) {
+    Class<?> clazz = condition.getClass();
+    Method[] methods = clazz.getDeclaredMethods();
+
+    // First try methods that look like getters
+    for (Method method : methods) {
+      if (isLikelyValueGetter(method)) {
+        try {
+          method.setAccessible(true);
           Object result = method.invoke(condition);
           if (result != null) {
             return result.toString();
           }
+        } catch (Exception e) {
+          // Continue to next method
         }
       }
-
-      // If no getter method found, try fields
-      for (Field field : condition.getClass().getDeclaredFields()) {
-        field.setAccessible(true);
-        Object value = field.get(condition);
-        if (value != null) {
-          return value.toString();
-        }
-      }
-    } catch (Exception e) {
-      LoggingManager.LOGGER.warn("Error getting condition value", e);
     }
 
-    // Fallback to specific condition types for backward compatibility
-    if (condition instanceof SurviveForTimeConditionRecord surviveCondition) {
-      try {
-        Field field = surviveCondition.getClass().getDeclaredField("amount");
-        field.setAccessible(true);
-        return field.get(surviveCondition).toString();
-      } catch (Exception e) {
-        return "5"; // Default fallback
+    return "";
+  }
+
+  /**
+   * Check if a method looks like a value getter
+   */
+  private boolean isLikelyValueGetter(Method method) {
+    // Must have no parameters
+    if (method.getParameterCount() > 0) {
+      return false;
+    }
+
+    // Must return something
+    if (method.getReturnType().equals(void.class)) {
+      return false;
+    }
+
+    String name = method.getName();
+
+    // Skip known non-value methods
+    if (name.equals("hashCode") || name.equals("toString") || name.equals("getClass")) {
+      return false;
+    }
+
+    // Prioritize methods that start with "get" or contain "value"
+    return name.startsWith("get") || name.contains("value") || name.contains("Value");
+  }
+
+  /**
+   * Try to extract value from fields
+   */
+  private String tryGetValueFromFields(Object condition) {
+    Class<?> clazz = condition.getClass();
+    Field[] fields = clazz.getDeclaredFields();
+
+    // Try fields that look like values
+    for (Field field : fields) {
+      if (isLikelyValueField(field)) {
+        try {
+          field.setAccessible(true);
+          Object value = field.get(condition);
+          if (value != null) {
+            return value.toString();
+          }
+        } catch (Exception e) {
+          // Continue to next field
+        }
       }
-    } else if (condition instanceof EntityBasedConditionRecord entityCondition) {
-      try {
-        Field field = entityCondition.getClass().getDeclaredField("entityType");
-        field.setAccessible(true);
-        return (String) field.get(entityCondition);
-      } catch (Exception e) {
-        return "dot"; // Default fallback
-      }
+    }
+
+    return "";
+  }
+
+  /**
+   * Check if a field looks like it contains a value
+   */
+  private boolean isLikelyValueField(Field field) {
+    String name = field.getName();
+
+    // Skip collection or complex object fields
+    Class<?> type = field.getType();
+    if (java.util.Collection.class.isAssignableFrom(type) ||
+        java.util.Map.class.isAssignableFrom(type)) {
+      return false;
+    }
+
+    // Prioritize fields with names that suggest values
+    return name.contains("value") || name.contains("Value") ||
+           name.contains("amount") || name.contains("time") ||
+           name.contains("type") || name.contains("Type") ||
+           name.equals("id") || name.equals("name");
+  }
+
+  /**
+   * Get a default value based on condition type
+   */
+  private String getDefaultValueForCondition(Object condition) {
+    // Handle known condition types with specific defaults
+    if (condition instanceof SurviveForTimeConditionRecord) {
+      return "5"; // Default time
+    } else if (condition instanceof EntityBasedConditionRecord) {
+      return "dot"; // Default entity type
     } else if (condition instanceof LivesBasedConditionRecord) {
       return String.valueOf(gameSettings.startingLives());
     }
 
-    return ""; // Default fallback
+    return ""; // Generic fallback
   }
-
 
   private String getWinConditionType() {
     return getConditionType(gameSettings.winCondition());
