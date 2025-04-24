@@ -8,21 +8,81 @@ import oogasalad.engine.records.config.model.wincondition.WinConditionInterface;
 import oogasalad.engine.utility.LoggingManager;
 
 import java.lang.reflect.Constructor;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.Function;
 
 /**
  * Factory for creating condition objects from UI values.
  * Handles type conversion and constructor invocation.
- * @author Angela Predolac
  */
 public class ConditionFactory {
 
     private final ConditionClassRegistry registry;
+
+    // Type converters map
+    private final Map<Class<?>, Function<String, Object>> typeConverters = new HashMap<>();
 
     /**
      * Create a new factory using the given registry
      */
     public ConditionFactory(ConditionClassRegistry registry) {
         this.registry = registry;
+
+        // Initialize the type converters map
+        initializeTypeConverters();
+    }
+
+    /**
+     * Initialize type converters for different parameter types
+     */
+    private void initializeTypeConverters() {
+        // Integer types
+        typeConverters.put(int.class, value -> parseIntWithDefault(value, 5));
+        typeConverters.put(Integer.class, value -> parseIntWithDefault(value, 5));
+
+        // Double types
+        typeConverters.put(double.class, value -> parseDoubleWithDefault(value, 1.0));
+        typeConverters.put(Double.class, value -> parseDoubleWithDefault(value, 1.0));
+
+        // Boolean types
+        typeConverters.put(boolean.class, Boolean::parseBoolean);
+        typeConverters.put(Boolean.class, Boolean::parseBoolean);
+
+        // Long types
+        typeConverters.put(long.class, value -> {
+            try {
+                return Long.parseLong(value);
+            } catch (NumberFormatException e) {
+                return 0L;
+            }
+        });
+        typeConverters.put(Long.class, value -> {
+            try {
+                return Long.parseLong(value);
+            } catch (NumberFormatException e) {
+                return 0L;
+            }
+        });
+
+        // Float types
+        typeConverters.put(float.class, value -> {
+            try {
+                return Float.parseFloat(value);
+            } catch (NumberFormatException e) {
+                return 0.0f;
+            }
+        });
+        typeConverters.put(Float.class, value -> {
+            try {
+                return Float.parseFloat(value);
+            } catch (NumberFormatException e) {
+                return 0.0f;
+            }
+        });
+
+        // String type (with special handling for empty strings)
+        typeConverters.put(String.class, value -> value.isEmpty() ? "dot" : value);
     }
 
     /**
@@ -129,21 +189,15 @@ public class ConditionFactory {
 
     /**
      * Convert a string value to the specified type
+     * Uses the type converters map to find the appropriate converter
      */
-    private static Object convertStringToType(String value, Class<?> targetType) {
-        // Handle numeric types
-        if (isNumericType(targetType)) {
-            return convertToNumericType(value, targetType);
-        }
+    private Object convertStringToType(String value, Class<?> targetType) {
+        // Get the converter for the target type
+        Function<String, Object> converter = typeConverters.get(targetType);
 
-        // Handle boolean type
-        if (targetType == boolean.class || targetType == Boolean.class) {
-            return Boolean.parseBoolean(value);
-        }
-
-        // Handle String type with default values for empty strings
-        if (targetType == String.class) {
-            return value.isEmpty() ? "dot" : value;
+        // If we have a converter, use it
+        if (converter != null) {
+            return converter.apply(value);
         }
 
         // Default case - just return the string value
@@ -151,52 +205,9 @@ public class ConditionFactory {
     }
 
     /**
-     * Check if the type is numeric
-     */
-    private static boolean isNumericType(Class<?> type) {
-        return type == int.class || type == Integer.class ||
-                type == double.class || type == Double.class ||
-                type == long.class || type == Long.class ||
-                type == float.class || type == Float.class;
-    }
-
-    /**
-     * Convert string to the appropriate numeric type
-     */
-    private static Object convertToNumericType(String value, Class<?> type) {
-        // Handle each numeric type
-        if (type == int.class || type == Integer.class) {
-            return parseIntWithDefault(value, 5);
-        }
-
-        if (type == double.class || type == Double.class) {
-            return parseDoubleWithDefault(value, 1.0);
-        }
-
-        if (type == long.class || type == Long.class) {
-            try {
-                return Long.parseLong(value);
-            } catch (NumberFormatException e) {
-                return 0L;
-            }
-        }
-
-        if (type == float.class || type == Float.class) {
-            try {
-                return Float.parseFloat(value);
-            } catch (NumberFormatException e) {
-                return 0.0f;
-            }
-        }
-
-        // Should never get here if isNumericType is used properly
-        return 0;
-    }
-
-    /**
      * Parse an integer with a default value if parsing fails
      */
-    private static int parseIntWithDefault(String value, int defaultValue) {
+    private int parseIntWithDefault(String value, int defaultValue) {
         try {
             return Integer.parseInt(value);
         } catch (NumberFormatException e) {
@@ -207,7 +218,7 @@ public class ConditionFactory {
     /**
      * Parse a double with a default value if parsing fails
      */
-    private static double parseDoubleWithDefault(String value, double defaultValue) {
+    private double parseDoubleWithDefault(String value, double defaultValue) {
         try {
             return Double.parseDouble(value);
         } catch (NumberFormatException e) {
