@@ -37,6 +37,15 @@ public class ConditionFactory {
      * Initialize type converters for different parameter types
      */
     private void initializeTypeConverters() {
+        registerNumericConverters();
+        registerBooleanConverters();
+        registerStringConverter();
+    }
+
+    /**
+     * Register converters for numeric types (int, double, long, float)
+     */
+    private void registerNumericConverters() {
         // Integer types
         typeConverters.put(int.class, value -> parseIntWithDefault(value, 5));
         typeConverters.put(Integer.class, value -> parseIntWithDefault(value, 5));
@@ -45,44 +54,50 @@ public class ConditionFactory {
         typeConverters.put(double.class, value -> parseDoubleWithDefault(value, 1.0));
         typeConverters.put(Double.class, value -> parseDoubleWithDefault(value, 1.0));
 
-        // Boolean types
-        typeConverters.put(boolean.class, Boolean::parseBoolean);
-        typeConverters.put(Boolean.class, Boolean::parseBoolean);
-
         // Long types
-        typeConverters.put(long.class, value -> {
-            try {
-                return Long.parseLong(value);
-            } catch (NumberFormatException e) {
-                return 0L;
-            }
-        });
-        typeConverters.put(Long.class, value -> {
-            try {
-                return Long.parseLong(value);
-            } catch (NumberFormatException e) {
-                return 0L;
-            }
-        });
+        typeConverters.put(long.class, this::parseLong);
+        typeConverters.put(Long.class, this::parseLong);
 
         // Float types
-        typeConverters.put(float.class, value -> {
-            try {
-                return Float.parseFloat(value);
-            } catch (NumberFormatException e) {
-                return 0.0f;
-            }
-        });
-        typeConverters.put(Float.class, value -> {
-            try {
-                return Float.parseFloat(value);
-            } catch (NumberFormatException e) {
-                return 0.0f;
-            }
-        });
+        typeConverters.put(float.class, this::parseFloat);
+        typeConverters.put(Float.class, this::parseFloat);
+    }
 
-        // String type (with special handling for empty strings)
+    /**
+     * Register converters for boolean types
+     */
+    private void registerBooleanConverters() {
+        typeConverters.put(boolean.class, Boolean::parseBoolean);
+        typeConverters.put(Boolean.class, Boolean::parseBoolean);
+    }
+
+    /**
+     * Register converter for string type
+     */
+    private void registerStringConverter() {
         typeConverters.put(String.class, value -> value.isEmpty() ? "dot" : value);
+    }
+
+    /**
+     * Parse a Long value with default handling for exceptions
+     */
+    private Long parseLong(String value) {
+        try {
+            return Long.parseLong(value);
+        } catch (NumberFormatException e) {
+            return 0L;
+        }
+    }
+
+    /**
+     * Parse a Float value with default handling for exceptions
+     */
+    private Float parseFloat(String value) {
+        try {
+            return Float.parseFloat(value);
+        } catch (NumberFormatException e) {
+            return 0.0f;
+        }
     }
 
     /**
