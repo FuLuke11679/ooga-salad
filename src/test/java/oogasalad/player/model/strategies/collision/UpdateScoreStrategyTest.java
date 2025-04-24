@@ -1,4 +1,4 @@
-package oogasalad.engine.model.strategies.collision;
+package oogasalad.player.model.strategies.collision;
 
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
