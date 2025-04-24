@@ -130,34 +130,15 @@ public class ConditionFactory {
     /**
      * Convert a string value to the specified type
      */
-    private Object convertStringToType(String value, Class<?> targetType) {
-        // Handle primitive types and their wrapper classes
-        if (targetType == int.class || targetType == Integer.class) {
-            return parseIntWithDefault(value, 5);
+    private static Object convertStringToType(String value, Class<?> targetType) {
+        // Handle numeric types
+        if (isNumericType(targetType)) {
+            return convertToNumericType(value, targetType);
         }
 
-        if (targetType == double.class || targetType == Double.class) {
-            return parseDoubleWithDefault(value, 1.0);
-        }
-
+        // Handle boolean type
         if (targetType == boolean.class || targetType == Boolean.class) {
             return Boolean.parseBoolean(value);
-        }
-
-        if (targetType == long.class || targetType == Long.class) {
-            try {
-                return Long.parseLong(value);
-            } catch (NumberFormatException e) {
-                return 0L;
-            }
-        }
-
-        if (targetType == float.class || targetType == Float.class) {
-            try {
-                return Float.parseFloat(value);
-            } catch (NumberFormatException e) {
-                return 0.0f;
-            }
         }
 
         // Handle String type with default values for empty strings
@@ -170,9 +151,52 @@ public class ConditionFactory {
     }
 
     /**
+     * Check if the type is numeric
+     */
+    private static boolean isNumericType(Class<?> type) {
+        return type == int.class || type == Integer.class ||
+                type == double.class || type == Double.class ||
+                type == long.class || type == Long.class ||
+                type == float.class || type == Float.class;
+    }
+
+    /**
+     * Convert string to the appropriate numeric type
+     */
+    private static Object convertToNumericType(String value, Class<?> type) {
+        // Handle each numeric type
+        if (type == int.class || type == Integer.class) {
+            return parseIntWithDefault(value, 5);
+        }
+
+        if (type == double.class || type == Double.class) {
+            return parseDoubleWithDefault(value, 1.0);
+        }
+
+        if (type == long.class || type == Long.class) {
+            try {
+                return Long.parseLong(value);
+            } catch (NumberFormatException e) {
+                return 0L;
+            }
+        }
+
+        if (type == float.class || type == Float.class) {
+            try {
+                return Float.parseFloat(value);
+            } catch (NumberFormatException e) {
+                return 0.0f;
+            }
+        }
+
+        // Should never get here if isNumericType is used properly
+        return 0;
+    }
+
+    /**
      * Parse an integer with a default value if parsing fails
      */
-    private int parseIntWithDefault(String value, int defaultValue) {
+    private static int parseIntWithDefault(String value, int defaultValue) {
         try {
             return Integer.parseInt(value);
         } catch (NumberFormatException e) {
@@ -183,7 +207,7 @@ public class ConditionFactory {
     /**
      * Parse a double with a default value if parsing fails
      */
-    private double parseDoubleWithDefault(String value, double defaultValue) {
+    private static double parseDoubleWithDefault(String value, double defaultValue) {
         try {
             return Double.parseDouble(value);
         } catch (NumberFormatException e) {
