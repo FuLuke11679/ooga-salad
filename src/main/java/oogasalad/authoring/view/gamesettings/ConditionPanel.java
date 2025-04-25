@@ -10,9 +10,7 @@ import oogasalad.engine.utility.LanguageManager;
 import java.util.List;
 
 /**
- * Abstract base class for condition panels.
- * Provides common UI elements and behavior for win and lose condition panels.
- * @author Angela Predolac
+ * Base class for win and lose condition panels
  */
 public abstract class ConditionPanel {
 
@@ -62,7 +60,6 @@ public abstract class ConditionPanel {
     public String getSelectedType() {
         return conditionTypeComboBox.getValue();
     }
-
     /**
      * Get the current value from the value field
      */
@@ -84,7 +81,6 @@ public abstract class ConditionPanel {
     public void setValue(String value) {
         conditionValueField.setText(value);
     }
-
     /**
      * Create the UI components for this panel
      */
@@ -101,7 +97,6 @@ public abstract class ConditionPanel {
         comboBox.setPrefWidth(150);
         comboBox.setOnAction(e -> updateValueLabel());
     }
-
     /**
      * Initialize a value field and label
      *
