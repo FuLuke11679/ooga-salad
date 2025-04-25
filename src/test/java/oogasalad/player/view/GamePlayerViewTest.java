@@ -34,9 +34,8 @@ class GamePlayerViewTest extends DukeApplicationTest {
     runAsJFXAction(() -> gamePlayerView = new GamePlayerView(
         mockMainController,
         mockGameState,
-        "MockGame",
-        false,
-        "src/test/resources/"
+        "src/test/resources/MockGame",
+        false
     ));
   }
 

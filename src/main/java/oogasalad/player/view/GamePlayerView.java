@@ -20,47 +20,31 @@ import oogasalad.player.model.GameStateInterface;
  */
 public class GamePlayerView {
 
-
-  public static final String GAME_CONFIG_JSON = "gameConfig.json";
-
-  private final String gameFolderName;
+  private final String gameFolderPath;
   private final StackPane myPane;
   private final MainController myMainController;
   private final GameStateInterface myGameState;
   private final boolean isRandomized;
-  private final String gameFolderBasePath;
   private GameView myGameView;
   private ConfigModelRecord myConfigModel = null;
   private SaveConfigRecord mySaveConfig;
 
-  /**
-   * Create the Game Player View.
-   *
-   * @param gameFolderName name of game folder to create
-   * @param randomized     if levels should be randomized
-   */
-  public GamePlayerView(MainController controller, GameStateInterface gameState,
-      String gameFolderName, boolean randomized) {
-    this(controller, gameState, gameFolderName, randomized, "data/games/");
-  }
 
   /**
    * Constructs a GamePlayerView object that represents the visual interface for the game player.
    *
    * @param controller     the main controller that manages the game logic and interactions
    * @param gameState      the current state of the game, providing access to game data
-   * @param gameFolderName the name of the folder containing game-specific resources
+   * @param gameFolderPath the name of the folder containing game-specific resources
    * @param randomized     a flag indicating whether the game is randomized
-   * @param customBasePath the custom base path for game resources
    */
   public GamePlayerView(MainController controller, GameStateInterface gameState,
-      String gameFolderName, boolean randomized, String customBasePath) {
+      String gameFolderPath, boolean randomized) {
     myPane = new StackPane();
     myMainController = controller;
     myGameState = gameState;
     this.isRandomized = randomized;
-    this.gameFolderName = gameFolderName;
-    this.gameFolderBasePath = customBasePath;
+    this.gameFolderPath = gameFolderPath;
 
     myPane.setPrefWidth(WIDTH);
     myPane.getStyleClass().add("game-player-view");
@@ -93,8 +77,7 @@ public class GamePlayerView {
   private void loadConfigFromFile() {
     JsonConfigParser configParser = new JsonConfigParser();
     try {
-      myConfigModel = configParser.loadFromFile(
-          gameFolderBasePath + gameFolderName + "/" + GAME_CONFIG_JSON);
+      myConfigModel = configParser.loadFromFile(gameFolderPath + "/gameConfig.json");
     } catch (ConfigException e) {
       LoggingManager.LOGGER.warn("Failed to reload updated config", e);
     }
@@ -107,7 +90,7 @@ public class GamePlayerView {
       myGameView = new GameView(
           new GameContextRecord(levelController.getCurrentLevelMap(), myGameState),
           myConfigModel, levelController.getCurrentLevelIndex(),
-          (gameFolderBasePath + gameFolderName + "/"));
+          (gameFolderPath + "/"));
 
       myGameView.setNextLevelAction(() -> loadNextLevel(levelController));
       myGameView.setResetAction(() -> resetGame(levelController));
