@@ -21,6 +21,21 @@ public class ConditionUtils {
     private static final String RECORD_SUFFIX = "Record";
     private static final List<String> PRIORITY_FIELD_NAMES =
             List.of("value", "amount", "time", "entityType", "type", "id", "name");
+    private static final Map<Class<?>, TypeConverter> TYPE_CONVERTERS = Map.of(
+            int.class, (value) -> parseIntWithDefault(value, 5),
+            Integer.class, (value) -> parseIntWithDefault(value, 5),
+            double.class, (value) -> parseDoubleWithDefault(value, 1.0),
+            Double.class, (value) -> parseDoubleWithDefault(value, 1.0),
+            long.class, (value) -> parseLongWithDefault(value, 0L),
+            Long.class, (value) -> parseLongWithDefault(value, 0L),
+            float.class, (value) -> parseFloatWithDefault(value, 0.0f),
+            Float.class, (value) -> parseFloatWithDefault(value, 0.0f)
+    );
+
+    // Interface for type conversion functions
+    private interface TypeConverter {
+        Object convert(String value);
+    }
 
     /**
      * Get the condition type from a condition object
@@ -358,33 +373,39 @@ public class ConditionUtils {
      * Convert string to the appropriate numeric type
      */
     private static Object convertToNumericType(String value, Class<?> type) {
-        // Handle each numeric type
-        if (type == int.class || type == Integer.class) {
-            return parseIntWithDefault(value, 5);
-        }
-
-        if (type == double.class || type == Double.class) {
-            return parseDoubleWithDefault(value, 1.0);
-        }
-
-        if (type == long.class || type == Long.class) {
-            try {
-                return Long.parseLong(value);
-            } catch (NumberFormatException e) {
-                return 0L;
-            }
-        }
-
-        if (type == float.class || type == Float.class) {
-            try {
-                return Float.parseFloat(value);
-            } catch (NumberFormatException e) {
-                return 0.0f;
-            }
+        // Use the type converters map to simplify conversion
+        TypeConverter converter = TYPE_CONVERTERS.get(type);
+        if (converter != null) {
+            return converter.convert(value);
         }
 
         // Should never get here if isNumericType is used properly
+        LoggingManager.LOGGER.warn("Unexpected numeric type: " + type.getName());
         return 0;
+    }
+
+    /**
+     * Parse a long with a default value if parsing fails
+     */
+    private static long parseLongWithDefault(String value, long defaultValue) {
+        try {
+            return Long.parseLong(value);
+        } catch (NumberFormatException e) {
+            LoggingManager.LOGGER.debug("Failed to parse long value: " + value, e);
+            return defaultValue;
+        }
+    }
+
+    /**
+     * Parse a float with a default value if parsing fails
+     */
+    private static float parseFloatWithDefault(String value, float defaultValue) {
+        try {
+            return Float.parseFloat(value);
+        } catch (NumberFormatException e) {
+            LoggingManager.LOGGER.debug("Failed to parse float value: " + value, e);
+            return defaultValue;
+        }
     }
 
     /**
