@@ -71,8 +71,8 @@ public class EntityManager {
     clear();
 
     for (EntityPlacement placement : placements) {
-      int row = grid.getRowFromY(placement.getY());
-      int col = grid.getColFromX(placement.getX());
+      int row = (int) placement.getY();
+      int col = (int) placement.getX();
 
       if (grid.isValidCell(row, col)) {
         addEntityVisual(placement);
@@ -86,8 +86,8 @@ public class EntityManager {
    * @param placement the entity to visualize and track
    */
   public void addEntityVisual(EntityPlacement placement) {
-    int row = grid.getRowFromY(placement.getY());
-    int col = grid.getColFromX(placement.getX());
+    int row = (int) placement.getY();
+    int col = (int) placement.getX();
 
     double x = grid.getXFromCol(col);
     double y = grid.getYFromRow(row);
@@ -110,6 +110,7 @@ public class EntityManager {
     entityViews.put(imageView, placement);
     gridEntities[row][col] = placement;
   }
+
 
 
   /**
@@ -170,8 +171,8 @@ public class EntityManager {
       root.getChildren().remove(toRemove);
       entityViews.remove(toRemove);
 
-      int row = grid.getRowFromY(placement.getY());
-      int col = grid.getColFromX(placement.getX());
+      int row = (int) placement.getY();
+      int col = (int) placement.getX();
       if (grid.isValidCell(row, col)) {
         gridEntities[row][col] = null;
       }

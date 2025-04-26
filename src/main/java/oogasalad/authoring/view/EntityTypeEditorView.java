@@ -3,21 +3,26 @@ package oogasalad.authoring.view;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import javafx.geometry.Insets;
 import javafx.scene.Parent;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
+import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Separator;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.VBox;
 import oogasalad.authoring.controller.AuthoringController;
+import oogasalad.authoring.view.mainView.AlertUtil;
 import oogasalad.engine.records.config.ModeConfigRecord;
 import oogasalad.engine.records.model.EntityTypeRecord;
 import oogasalad.engine.utility.LanguageManager;
+import oogasalad.engine.utility.ThemeManager;
+import oogasalad.engine.view.components.FormattingUtil;
 
 /**
  * View for editing a selected EntityType.
@@ -47,14 +52,14 @@ public class EntityTypeEditorView {
     root.setPadding(new Insets(10));
     root.getStyleClass().add("entity-editor-view");
 
-    typeField = new TextField();
+    typeField = FormattingUtil.createTextField();
 
     modeList = new VBox(5);
 
     Button addModeButton = new Button(LanguageManager.getMessage("ADD_MODE"));
     addModeButton.setOnAction(e -> openAddModeDialog());
 
-    Button deleteButton = new Button("Delete Entity Type");
+    Button deleteButton = new Button(LanguageManager.getMessage("DELETE_ENTITY_TYPE"));
     deleteButton.getStyleClass().add("delete-button");
     deleteButton.setStyle("-fx-background-color: #e74c3c; -fx-text-fill: white;");
     deleteButton.setOnAction(e -> deleteEntityType());
@@ -70,7 +75,6 @@ public class EntityTypeEditorView {
         new Label(LanguageManager.getMessage("BLOCKS_OTHER_ENTITIES")),
         blocksScrollPane
     );
-
 
     root.getChildren().addAll(
         new Label(LanguageManager.getMessage("ENTITY_TYPE")), typeField,
@@ -102,7 +106,6 @@ public class EntityTypeEditorView {
 
     populateBlocksList(this.current);
 
-
     // Refresh mode list UI
     modeList.getChildren().clear();
     for (Map.Entry<String, ModeConfigRecord> entry : type.modes().entrySet()) {
@@ -122,18 +125,17 @@ public class EntityTypeEditorView {
     Map<String, EntityTypeRecord> allTypes = controller.getModel().getEntityTypeMap();
 
     for (String otherType : allTypes.keySet()) {
-      if (otherType.equals(currentName)) continue;
+      if (otherType.equals(currentName)) {
+        continue;
+      }
 
       CheckBox box = new CheckBox(otherType);
       box.setSelected(type.blocks() != null && type.blocks().contains(otherType));
-      box.selectedProperty().addListener((obs, wasSelected, isNowSelected) -> {
-        commitChanges();
-      });
+      box.selectedProperty().addListener((obs, wasSelected, isNowSelected) -> commitChanges());
 
       blocksList.getChildren().add(box);
     }
   }
-
 
 
   /**
@@ -162,7 +164,6 @@ public class EntityTypeEditorView {
         current.modes(),
         selectedBlocks
     );
-
 
     controller.getModel().updateEntityType(current.type(), newEntity);
     controller.updateEntitySelector(); // update visuals if needed
@@ -200,6 +201,8 @@ public class EntityTypeEditorView {
 
   private void openEditModeDialog(String oldName, ModeConfigRecord oldConfig) {
     ModeEditorDialog dialog = new ModeEditorDialog(oldConfig);
+
+
     dialog.showAndWait().ifPresent(newConfig -> {
       Map<String, ModeConfigRecord> newModes = new HashMap<>(current.modes());
 
@@ -240,6 +243,8 @@ public class EntityTypeEditorView {
 
   private void showError(String msg) {
     Alert alert = new Alert(Alert.AlertType.ERROR, msg, ButtonType.OK);
+    FormattingUtil.applyStandardDialogStyle(alert);
+
     alert.showAndWait();
   }
 
@@ -252,6 +257,8 @@ public class EntityTypeEditorView {
     confirm.setTitle(LanguageManager.getMessage("CONFIRM_DELETE"));
     confirm.setHeaderText(LanguageManager.getMessage("DELETE_ENTITY_TYPE"));
     confirm.setContentText(LanguageManager.getMessage("CONFIRM_DELETE_ENTITY_TYPE_MESSAGE"));
+
+    FormattingUtil.applyStandardDialogStyle(confirm);
 
     if (confirm.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.OK) {
       controller.deleteEntityType(current.type());

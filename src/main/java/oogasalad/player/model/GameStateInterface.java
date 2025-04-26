@@ -61,4 +61,42 @@ public interface GameStateInterface {
    * HUD.
    */
   void resetState();
+
+  /**
+   * Sets the lives to a specific value
+   */
+  void setLives(int lives);
+
+  /**
+   * Saves the current game progress to a file.
+   *
+   * @param saveName the name of the save file.
+   */
+  void saveGameProgress(String saveName);
+
+  /**
+   * Loads game progress from a save file.
+   *
+   * @param saveName the name of the save file.
+   */
+  void loadGameProgress(String saveName);
+
+  /**
+   * Resets game progress to the default initial state.
+   */
+  void resetGameProgress();
+
+  /**
+   * Get the current game's high score.
+   *
+   * @return An int representing the game's high score.
+   */
+  int getHighScore();
+
+  /**
+   * Attempt to update the current high score.
+   *
+   * @param highScore A new potential high score.
+   */
+  void updateHighScore(int highScore);
 }

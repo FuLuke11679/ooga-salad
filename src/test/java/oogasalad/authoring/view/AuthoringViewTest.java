@@ -16,6 +16,7 @@ import oogasalad.authoring.controller.AuthoringController;
 import oogasalad.authoring.controller.LevelController;
 import oogasalad.authoring.model.AuthoringModel;
 import oogasalad.authoring.model.LevelDraft;
+import oogasalad.authoring.view.mainView.AuthoringView;
 import oogasalad.engine.records.config.model.SettingsRecord;
 import oogasalad.engine.records.config.model.losecondition.LivesBasedConditionRecord;
 import oogasalad.engine.records.config.model.wincondition.SurviveForTimeConditionRecord;
@@ -89,12 +90,6 @@ public class AuthoringViewTest extends DukeApplicationTest {
   @Test
   public void getEntityEditorView_DefaultVisibility_NotVisible() {
     assertFalse(authoringView.getEntityEditorView().getRoot().isVisible(), "EntityTypeEditorView should be hidden by default");
-  }
-
-  @Test
-  public void getGameSettingsView_StyleApplied_HasExpectedStyle() {
-    String style = authoringView.getGameSettingsView().getNode().getStyle();
-    assertTrue(style.contains("-fx-background-color"), "GameSettingsView should have background style");
   }
 
   @Test

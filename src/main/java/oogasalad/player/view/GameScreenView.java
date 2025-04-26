@@ -30,17 +30,17 @@ public class GameScreenView {
    *
    * @param controller     The main controller for the player view.
    * @param gameState      The game state object for this current game.
-   * @param gameFolderName name of game folder to create
+   * @param gameFolderPath name of game folder to create game from.
    * @param randomized     if levels should be randomized
    */
   public GameScreenView(MainController controller, GameStateInterface gameState,
-      String gameFolderName, boolean randomized) {
+      String gameFolderPath, boolean randomized) {
     super();
     myRoot = new VBox();
     this.gameState = gameState;
     this.mainController = controller;
 
-    GamePlayerView gamePlayerView = new GamePlayerView(controller, gameState, gameFolderName,
+    GamePlayerView gamePlayerView = new GamePlayerView(controller, gameState, gameFolderPath,
         randomized);
     GameView gameView = gamePlayerView.getGameView();
 
@@ -51,7 +51,7 @@ public class GameScreenView {
     );
 
     myRoot.getChildren().addAll(hudView, gamePlayerView.getPane());
-    myRoot.getStyleClass().add("game-screen-view");
+    myRoot.getStyleClass().add("root");
     myRoot.setPrefSize(WIDTH, HEIGHT);
 
     // Store initial values
@@ -65,6 +65,7 @@ public class GameScreenView {
     hudUpdater.setCycleCount(Timeline.INDEFINITE);
     hudUpdater.play();
   }
+
 
   /**
    * Get the root VBox for this view.

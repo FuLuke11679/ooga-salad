@@ -8,22 +8,26 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.VBox;
+import oogasalad.authoring.view.mainView.AlertUtil;
 import oogasalad.engine.records.config.model.controlConfig.ControlConfigInterface;
 import oogasalad.engine.records.config.model.controlConfig.NoneControlConfigRecord;
 import oogasalad.engine.records.config.model.controlConfig.targetStrategy.TargetCalculationConfigInterface;
 import oogasalad.engine.utility.FileUtility;
 import oogasalad.engine.utility.LanguageManager;
-import oogasalad.engine.utility.LoggingManager;
+import oogasalad.engine.utility.ThemeManager;
+import oogasalad.engine.view.components.FormattingUtil;
 import oogasalad.player.model.strategies.control.ControlManager;
 
 /**
@@ -53,8 +57,9 @@ public class ControlTypeEditorView {
 
     controlTypeBox = new ComboBox<>();
     controlTypeBox.getItems().addAll(ControlManager.getControlStrategies());
-    controlTypeBox.setValue("None");
+    controlTypeBox.setValue(LanguageManager.getMessage("NONE"));
     controlTypeBox.setOnAction(e -> updateControlParameterFields());
+    controlTypeBox.setId("control-type-selector");
 
     controlTypeParameters = new VBox(ELEMENT_SPACING);
     controlTypeParameters.setPrefSize(400, 200);
@@ -136,13 +141,7 @@ public class ControlTypeEditorView {
   private int extractConstructorArgument(List<Object> constructorArgs, int textFieldIndex,
       Class<?> type) {
     String input = controlTypeParameterFields.get(textFieldIndex++).getText();
-    try {
-      constructorArgs.add(FileUtility.castInputToCorrectType(input, type));
-    } catch (ViewException e) {
-      showError("Unable to cast " + input + " to " + type);
-      LoggingManager.LOGGER.warn(
-          "Unable to cast control type parameter: {} to required type {}", input, type);
-    }
+    constructorArgs.add(FileUtility.castInputToCorrectType(input, type));
     return textFieldIndex;
   }
 
@@ -207,7 +206,7 @@ public class ControlTypeEditorView {
 
       } else {
         String value = getFieldValueFromConfig(config, field);
-        TextField tf = new TextField(value);
+        TextField tf = FormattingUtil.createTextField(value);
         controlTypeParameterFields.add(tf);
         controlTypeParameters.getChildren().add(new VBox(label, tf));
       }
@@ -248,6 +247,7 @@ public class ControlTypeEditorView {
   private Node createPathFindingStrategyNode(Label parameterLabel, String parameter) {
     ComboBox<String> pathStrategyBox = new ComboBox<>();
     pathStrategyBox.getItems().addAll(ControlManager.getPathFindingStrategies());
+    pathStrategyBox.setId("path-finding-combo");
     controlTypeComboBoxes.put(parameter, pathStrategyBox);
 
     VBox container = new VBox(ELEMENT_SPACING);
@@ -259,6 +259,7 @@ public class ControlTypeEditorView {
   private Node createTargetCalculationConfigNode(Label parameterLabel, String parameter) {
     ComboBox<String> targetStrategyDropdown = new ComboBox<>();
     targetStrategyDropdown.getItems().addAll(ControlManager.getTargetCalculationStrategies());
+    targetStrategyDropdown.setId("target-calculation-combo");
     controlTypeComboBoxes.put(parameter, targetStrategyDropdown);
 
     VBox targetParameterBox = new VBox(5);
@@ -303,7 +304,7 @@ public class ControlTypeEditorView {
       TargetCalculationConfigInterface config,
       String targetParam) {
     Label targetParamLabel = new Label(targetParam + ": ");
-    TextField targetParamField = new TextField();
+    TextField targetParamField = FormattingUtil.createTextField();
     attemptSettingTargetParameterFieldValue(config, targetParam, targetParamField);
     targetStrategyParameterFields.add(targetParamField);
     targetParameterBox.getChildren().addAll(targetParamLabel, targetParamField);
@@ -333,7 +334,8 @@ public class ControlTypeEditorView {
     if (!targetParams.isEmpty()) {
       for (String targetParam : targetParams) {
         Label targetParamLabel = new Label(targetParam + ": ");
-        TextField targetParamField = new TextField();
+        TextField targetParamField = FormattingUtil.createTextField();
+        targetParamField.setId("field-" + targetParam);
         targetStrategyParameterFields.add(targetParamField);
         targetParameterBox.getChildren().addAll(targetParamLabel, targetParamField);
       }
@@ -341,7 +343,7 @@ public class ControlTypeEditorView {
   }
 
   private Node createGenericParameterNode(Label parameterLabel) {
-    TextField parameterField = new TextField();
+    TextField parameterField = FormattingUtil.createTextField();
     controlTypeParameterFields.add(parameterField);
 
     VBox container = new VBox(ELEMENT_SPACING);
@@ -396,17 +398,7 @@ public class ControlTypeEditorView {
       int index = 0;
       for (String param : fieldOrder) {
         String input = targetStrategyParameterFields.get(index++).getText();
-        try {
-          paramValues.add(FileUtility.castInputToCorrectType(input, requiredTypes.get(param)));
-        } catch (ViewException e) {
-          showError(
-              String.format("Unable to cast target calculation parameter: %s to required type %s",
-                  input,
-                  requiredTypes.get(param)));
-          LoggingManager.LOGGER.warn(
-              "Unable to cast target calculation parameter: {} to required type {}", input,
-              requiredTypes.get(param));
-        }
+        paramValues.add(FileUtility.castInputToCorrectType(input, requiredTypes.get(param)));
       }
 
       String fullClassName =
@@ -426,6 +418,7 @@ public class ControlTypeEditorView {
 
   private void showError(String msg) {
     Alert alert = new Alert(Alert.AlertType.ERROR, msg, ButtonType.OK);
+    FormattingUtil.applyStandardDialogStyle(alert);
     alert.showAndWait();
   }
 

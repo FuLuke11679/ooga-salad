@@ -8,7 +8,9 @@ import java.util.List;
 public record SaveConfigRecord(
     String saveName,
     int currentLevel,
-    List<Integer> scores,
+    int totalScore,
     int lives,
     int highScore,
-    List<Integer> levelOrder) {}
+    List<Integer> levelOrder) {
+
+}

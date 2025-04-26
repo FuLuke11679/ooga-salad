@@ -3,23 +3,27 @@ package oogasalad.authoring.view;
 import java.io.File;
 import java.net.URI;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Dialog;
+import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.GridPane;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
+import oogasalad.authoring.view.mainView.AlertUtil;
 import oogasalad.engine.records.config.ImageConfigRecord;
 import oogasalad.engine.records.config.ModeConfigRecord;
 import oogasalad.engine.records.config.model.EntityPropertiesRecord;
 import oogasalad.engine.records.config.model.controlConfig.ControlConfigInterface;
-import oogasalad.engine.records.config.model.controlConfig.NoneControlConfigRecord;
 import oogasalad.engine.utility.LanguageManager;
+import oogasalad.engine.utility.ThemeManager;
+import oogasalad.engine.view.components.FormattingUtil;
 
 /**
  * Dialog for creating a new ModeConfig with a user-uploaded image. Returns a ModeConfig object via
@@ -36,7 +40,7 @@ public class ModeEditorDialog {
   private final TextField tileHeightField;
   private final TextField tilesToCycleField;
   private final TextField animationSpeedField;
-  private ControlTypeEditorView controlTypeEditorView;
+  private final ControlTypeEditorView controlTypeEditorView;
 
   private File selectedImageFile;
   private ModeConfigRecord preparedResult;
@@ -58,18 +62,18 @@ public class ModeEditorDialog {
     grid.setPrefSize(800, 600);
     grid.setAlignment(Pos.CENTER);
 
-    nameField = new TextField();
-    imagePathField = new TextField();
+    nameField = FormattingUtil.createTextField();
+    imagePathField = FormattingUtil.createTextField();
     imagePathField.setEditable(false);
 
-    tileWidthField = new TextField("28");
-    tileHeightField = new TextField("28");
-    tilesToCycleField = new TextField("4");
-    animationSpeedField = new TextField("1.0");
+    tileWidthField = FormattingUtil.createTextField("28");
+    tileHeightField = FormattingUtil.createTextField("28");
+    tilesToCycleField = FormattingUtil.createTextField("4");
+    animationSpeedField = FormattingUtil.createTextField("1.0");
 
     controlTypeEditorView = new ControlTypeEditorView();
 
-    speedField = new TextField();
+    speedField = FormattingUtil.createTextField();
 
     Button uploadButton = new Button(LanguageManager.getMessage("CHOOSE_IMAGE"));
     uploadButton.setOnAction(e -> handleImageUpload());
@@ -81,15 +85,15 @@ public class ModeEditorDialog {
     grid.add(uploadButton, 2, 1);
     grid.add(new Label(LanguageManager.getMessage("MOVEMENT_SPEED")), 0, 2);
     grid.add(speedField, 1, 2);
-    grid.add(new Label("Tile Width:"), 0, 3);
+    grid.add(new Label(LanguageManager.getMessage("WIDTH")), 0, 3);
     grid.add(tileWidthField, 1, 3);
-    grid.add(new Label("Tile Height:"), 0, 4);
+    grid.add(new Label(LanguageManager.getMessage("HEIGHT")), 0, 4);
     grid.add(tileHeightField, 1, 4);
-    grid.add(new Label("Tiles to Cycle:"), 0, 5);
+    grid.add(new Label(LanguageManager.getMessage("TILES_TO_CYCLE")), 0, 5);
     grid.add(tilesToCycleField, 1, 5);
-    grid.add(new Label("Animation Speed:"), 0, 6);
+    grid.add(new Label(LanguageManager.getMessage("ANIMATION_SPEED")), 0, 6);
     grid.add(animationSpeedField, 1, 6);
-    grid.add(new Label("Control Type:"), 0, 7);
+    grid.add(new Label(LanguageManager.getMessage("CONTROL_TYPE")), 0, 7);
     grid.add(controlTypeEditorView.getRoot(), 1, 7);
 
     ButtonType okButtonType = ButtonType.OK;
@@ -110,6 +114,7 @@ public class ModeEditorDialog {
       }
       return null;
     });
+    ThemeManager.getInstance().registerScene(dialog.getDialogPane().getScene());
   }
 
   /**
@@ -143,7 +148,17 @@ public class ModeEditorDialog {
       nameField.setText(existingConfig.name());
       speedField.setText(String.valueOf(existingConfig.movementSpeed()));
 
-      selectedImageFile = new File(URI.create(existingConfig.image().imagePath()));
+      String imagePath = existingConfig.image().imagePath();
+      try {
+        if (imagePath.startsWith("file:/")) {
+          selectedImageFile = new File(new File(new URI(imagePath)).getAbsolutePath());
+        } else {
+          selectedImageFile = new File(imagePath);  // Assume it's already a file path
+        }
+      } catch (Exception e) {
+        showError(LanguageManager.getMessage("CANNOT_LOAD_IMAGE"));
+        selectedImageFile = new File("");  // fallback
+      }
       imagePathField.setText(selectedImageFile.getName());
 
       // Pre-fill new image config fields
@@ -161,16 +176,16 @@ public class ModeEditorDialog {
     FileChooser fileChooser = new FileChooser();
     fileChooser.setTitle(LanguageManager.getMessage("CHOOSE_IMAGE"));
     fileChooser.getExtensionFilters().add(
-        new FileChooser.ExtensionFilter(LanguageManager.getMessage("IMAGE_FILES"), "*.png", "*.jpg",
-            "*.jpeg", "*.gif")
+        new FileChooser.ExtensionFilter(LanguageManager.getMessage("IMAGE_FILES"), "*.png", "*.jpg", "*.jpeg", "*.gif")
     );
 
     File file = fileChooser.showOpenDialog(getOwnerWindow());
     if (file != null) {
       selectedImageFile = file;
-      imagePathField.setText(file.getName()); // display filename only (or full path if you prefer)
+      imagePathField.setText(file.getPath());
     }
   }
+
 
   private Stage getOwnerWindow() {
     return (Stage) dialog.getDialogPane().getScene().getWindow();
@@ -179,6 +194,7 @@ public class ModeEditorDialog {
   private void showError(String msg) {
     Alert alert = new Alert(Alert.AlertType.ERROR, msg, ButtonType.OK);
     alert.initOwner(getOwnerWindow());
+    FormattingUtil.applyStandardDialogStyle(alert);
     alert.showAndWait();
   }
 
@@ -220,7 +236,8 @@ public class ModeEditorDialog {
     int tilesToCycle = Integer.parseInt(tilesToCycleField.getText());
     double animationSpeed = Double.parseDouble(animationSpeedField.getText());
 
-    String imagePath = selectedImageFile.toURI().toString();
+    String imagePath = selectedImageFile.getAbsolutePath();
+
     return new ImageConfigRecord(
         imagePath,
         tileWidth,
@@ -229,6 +246,7 @@ public class ModeEditorDialog {
         animationSpeed
     );
   }
+
 
 
 }

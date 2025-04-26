@@ -1,11 +1,13 @@
 package oogasalad.authoring.view;
 
+import java.util.Objects;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
 import javafx.scene.control.Separator;
 import javafx.scene.layout.Background;
@@ -18,8 +20,11 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import oogasalad.authoring.controller.AuthoringController;
+import oogasalad.authoring.view.mainView.AlertUtil;
 import oogasalad.engine.config.EntityPlacement;
 import oogasalad.engine.utility.LanguageManager;
+import oogasalad.engine.utility.ThemeManager;
+import oogasalad.engine.view.components.FormattingUtil;
 
 /**
  * View component for displaying and editing properties of a selected entity placement. This
@@ -30,6 +35,9 @@ import oogasalad.engine.utility.LanguageManager;
  */
 
 public class EntityPlacementView {
+
+  private static final String COORDINATE = "COORDINATE";
+
 
   private final AuthoringController controller;
   private EntityPlacement currentPlacement;
@@ -84,7 +92,7 @@ public class EntityPlacementView {
     // Update UI fields with values from the placement
     entityTypeLabel.setText(placement.getTypeString());
     positionValueLabel.setText(
-        String.format(LanguageManager.getMessage("COORDINATE"), placement.getX(),
+        String.format(LanguageManager.getMessage(COORDINATE), placement.getX(),
             placement.getY()));
 
     updateModeSelector();
@@ -115,7 +123,8 @@ public class EntityPlacementView {
 
     // Position display (non-editable)
     Label positionLabel = new Label(LanguageManager.getMessage("POSITION"));
-    positionValueLabel = new Label("X: 0.0, Y: 0.0");
+    positionValueLabel = new Label(String.format(LanguageManager.getMessage(COORDINATE), 0.0,
+        0.0));
     positionValueLabel.getStyleClass().add("info-value");
     positionValueLabel.setStyle("-fx-font-weight: bold;");
 
@@ -199,7 +208,8 @@ public class EntityPlacementView {
       controller.updateCanvas();
       showStatusMessage(String.format(LanguageManager.getMessage("MODE_UPDATE"), newMode));
 
-      controller.moveEntity(currentPlacement, currentPlacement.getX(), currentPlacement.getY());
+      controller.moveEntity(currentPlacement, currentPlacement.getX(),
+          currentPlacement.getY());
     } else {
       showStatusMessage(LanguageManager.getMessage("NO_CHANGES"));
     }
@@ -219,13 +229,14 @@ public class EntityPlacementView {
     confirm.setHeaderText(LanguageManager.getMessage("DELETE_ENTITY"));
     confirm.setContentText(LanguageManager.getMessage("CONFIRM_DELETE_MESSAGE"));
 
+    FormattingUtil.applyStandardDialogStyle(confirm);
+
     if (confirm.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.OK) {
       // Remove from the current level
       controller.getModel().getCurrentLevel().removeEntityPlacement(currentPlacement);
 
       // Update canvas view
       controller.getCanvasView().removeEntityVisual(currentPlacement);
-
 
       // Clear the view
       setEntityPlacement(null);
@@ -246,9 +257,7 @@ public class EntityPlacementView {
         new java.util.TimerTask() {
           @Override
           public void run() {
-            javafx.application.Platform.runLater(() -> {
-              statusLabel.setVisible(false);
-            });
+            javafx.application.Platform.runLater(() -> statusLabel.setVisible(false));
           }
         },
         3000 // 3 seconds
@@ -260,19 +269,9 @@ public class EntityPlacementView {
    */
   public void updatePositionDisplay() {
     if (currentPlacement != null) {
-      positionValueLabel.setText(String.format(LanguageManager.getMessage("COORDINATE"),
+      positionValueLabel.setText(String.format(LanguageManager.getMessage(COORDINATE),
           currentPlacement.getX(), currentPlacement.getY()));
     }
-  }
-
-  /**
-   * Checks if this view is currently showing the specified entity placement.
-   *
-   * @param placement the entity placement to check
-   * @return true if this is the currently displayed entity
-   */
-  public boolean isShowingPlacement(EntityPlacement placement) {
-    return currentPlacement == placement;
   }
 
   /**
@@ -282,14 +281,5 @@ public class EntityPlacementView {
    */
   public void setVisible(boolean visible) {
     rootNode.setVisible(visible);
-  }
-
-  /**
-   * Gets whether this view is currently visible.
-   *
-   * @return true if the view is visible
-   */
-  public boolean isVisible() {
-    return rootNode.isVisible();
   }
 }

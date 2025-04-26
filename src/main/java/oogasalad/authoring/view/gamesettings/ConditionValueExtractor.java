@@ -7,7 +7,6 @@ import oogasalad.engine.records.config.model.SettingsRecord;
 import oogasalad.engine.records.config.model.losecondition.LivesBasedConditionRecord;
 import oogasalad.engine.records.config.model.wincondition.EntityBasedConditionRecord;
 import oogasalad.engine.records.config.model.wincondition.SurviveForTimeConditionRecord;
-import oogasalad.engine.records.model.GameSettingsRecord;
 import oogasalad.engine.utility.LoggingManager;
 
 import java.lang.reflect.Field;

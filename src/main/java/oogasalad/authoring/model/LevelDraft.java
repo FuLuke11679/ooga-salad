@@ -1,5 +1,6 @@
 package oogasalad.authoring.model;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -9,6 +10,7 @@ import oogasalad.engine.config.EntityPlacement;
 import oogasalad.engine.records.config.model.SpawnEventRecord;
 import oogasalad.engine.records.model.EntityTypeRecord;
 import oogasalad.engine.records.model.ModeChangeEventRecord;
+import oogasalad.player.model.Entity;
 
 /**
  * Represents a draft of a single level in the authoring environment. Stores metadata such as name,
@@ -20,13 +22,13 @@ public class LevelDraft {
 
   private String name;
   private String outputFileName;
+  private File backgroundImage;
   private int width;
   private int height;
-  private String edgePolicy;
 
-  private final List<EntityPlacement> entityPlacements;
-  private List<ModeChangeEventRecord> modeChangeEvents;
-  private List<SpawnEventRecord> spawnEvents;
+  private List<EntityPlacement> entityPlacements;
+  private final List<ModeChangeEventRecord> modeChangeEvents;
+  private final List<SpawnEventRecord> spawnEvents;
 
   /**
    * Constructs a new LevelDraft with the given name and output file name.
@@ -40,6 +42,7 @@ public class LevelDraft {
     this.entityPlacements = new ArrayList<>();
     this.modeChangeEvents = new ArrayList<>();
     this.spawnEvents = new ArrayList<>();
+    this.backgroundImage = null;
 
     // Default init values
     this.width = 20;
@@ -120,6 +123,14 @@ public class LevelDraft {
    */
   public List<EntityPlacement> getEntityPlacements() {
     return Collections.unmodifiableList(entityPlacements);
+  }
+
+  /**
+   * Set entity placements
+   * @param placements new placements
+   */
+  public void setEntityPlacements(List<EntityPlacement> placements) {
+    entityPlacements = placements;
   }
 
   /**
@@ -245,5 +256,24 @@ public class LevelDraft {
    */
   public List<SpawnEventRecord> getSpawnEvents() {
     return spawnEvents;
+  }
+
+
+  /**
+   * Get the background image for this level.
+   *
+   * @return A file representing the background image.
+   */
+  public File getBackgroundImage() {
+    return backgroundImage;
+  }
+
+  /**
+   * Set the background image for this level draft.
+   *
+   * @param backgroundImage The background image you wish to set.
+   */
+  public void setBackgroundImage(File backgroundImage) {
+    this.backgroundImage = backgroundImage;
   }
 }

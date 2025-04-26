@@ -1,19 +1,14 @@
 .root {
   -fx-font-family: "Inter";
-  -fx-font-size: 16px;
+  -fx-font-size: 14px;
   -fx-background-color: -fx-primary;
   -fx-text-fill: -fx-secondary;
 }
 
-.splash-screen-view {
+.center-root {
   -fx-background-color: -fx-primary;
-  -fx-alignment: center; /* Center the children of the VBox */
+  -fx-alignment: center;
   -fx-text-alignment: center;
-}
-
-.title {
-  -fx-font-family: "Press Start 2P";
-  -fx-font-size: 30px;
 }
 
 Label, Text {
@@ -21,8 +16,224 @@ Label, Text {
   -fx-text-fill: -fx-secondary;
 }
 
+/* Text Formatting */
 
-/* Selector */
+.title {
+  -fx-font-family: "Press Start 2P";
+  -fx-font-size: 30px;
+  -fx-alignment: center;
+}
+
+.heading {
+  -fx-font-size: 16px;
+  -fx-font-family: "Press Start 2P";
+  -fx-text-alignment: center;
+}
+
+.label {
+  -fx-font-size: 12px;
+  -fx-text-fill: -fx-secondary;
+}
+
+/* Menu Formatting */
+
+.menu-bar {
+  -fx-background-color: -fx-primary;
+  -fx-border-color: -fx-secondary;
+  -fx-border-width: 0 0 2px 0;
+}
+
+.menu-bar .label {
+  -fx-text-fill: -fx-secondary;
+}
+
+.menu-bar .menu:hover {
+  -fx-background-color: -fx-highlight;
+}
+
+.context-menu {
+  -fx-background-color: -fx-primary;
+  -fx-border-color: -fx-secondary;
+  -fx-border-width: 2px;
+}
+
+.context-menu .menu-item {
+  -fx-background-color: -fx-primary;
+  -fx-text-fill: -fx-secondary;
+}
+
+.context-menu .menu-item:hover {
+  -fx-background-color: -fx-highlight;
+  -fx-text-fill: -fx-secondary;
+}
+
+.context-menu .menu-item .label {
+  -fx-text-fill: -fx-secondary;
+}
+
+.context-menu .menu-item:hover .label {
+  -fx-text-fill: -fx-secondary;
+}
+
+/* Button Formatting */
+
+.small-button {
+  -fx-font-size: 10px;
+  -fx-padding: 10px 20px;
+  -fx-min-width: 100px;
+  -fx-background-color: -fx-primary;
+  -fx-text-fill: -fx-secondary;
+  -fx-border-color: -fx-secondary;
+  -fx-border-width: 3px;
+  -fx-background-radius: 5px;
+  -fx-border-radius: 5px;
+  -fx-font-family: "Press Start 2P";
+  -fx-text-alignment: center;
+}
+
+.small-button:hover {
+  -fx-background-color: -fx-highlight;
+}
+
+.icon-button {
+  -fx-font-size: 14px;
+  -fx-font-weight: bold;
+  -fx-background-color: -fx-highlight;
+  -fx-text-fill: white;
+  -fx-background-radius: 50%;
+  -fx-min-width: 30px;
+  -fx-min-height: 30px;
+  -fx-max-width: 30px;
+  -fx-max-height: 30px;
+  -fx-cursor: hand;
+}
+
+.icon-button:hover {
+  -fx-background-color: -fx-highlight;
+  -fx-cursor: hand;
+}
+
+/* Pagination Formatting */
+
+.pagination-page-box {
+  -fx-alignment: center;
+  -fx-spacing: 10px;
+  -fx-padding: 20px;
+}
+
+.pagination {
+  -fx-page-information-visible: false;
+  -fx-arrows-visible: false;
+  -fx-background-color: transparent;
+  -fx-padding: 20px;
+  -fx-spacing: 10px;
+  -fx-alignment: center;
+}
+
+.pagination > .pagination-control > .control-box {
+  -fx-spacing: 0;
+  -fx-font-size: 12;
+
+  -fx-border-width: 2px;
+  -fx-font-family: "Press Start 2P";
+}
+
+.pagination .number-button {
+  -fx-background-color: -fx-primary;
+  -fx-text-fill: -fx-secondary;
+  -fx-border-color: -fx-secondary;
+}
+
+.pagination .number-button:hover {
+  -fx-background-color: -fx-highlight;
+}
+
+.pagination > .pagination-control > .control-box > .number-button:selected,
+.pagination > .pagination-control > .control-box > .bullet-button:selected {
+  -fx-background-color: -fx-highlight;
+}
+
+.pagination > .pagination-control > .control-box {
+  -fx-spacing: 10px;
+  -fx-padding: 30px;
+  -fx-alignment: center;
+}
+
+.pagination .number-button {
+  -fx-background-color: -fx-primary;
+  -fx-text-fill: -fx-secondary;
+  -fx-border-color: -fx-secondary;
+  -fx-border-width: 2px;
+  -fx-font-family: "Press Start 2P";
+  -fx-font-size: 14px;
+  -fx-padding: 5px 10px;
+}
+
+.pagination .left-arrow,
+.pagination .right-arrow {
+  -fx-background-color: transparent;
+  -fx-shape: "M 0 0 L 4 4 L 0 8 Z"; /* Simple triangle */
+  -fx-border-color: -fx-secondary;
+  -fx-border-width: 2px;
+  -fx-min-width: 20px;
+  -fx-min-height: 20px;
+}
+
+
+/* Alert Formatting */
+
+.alert {
+  -fx-background-color: -fx-primary;
+  -fx-text-fill: -fx-secondary;
+  -fx-font-size: 16px;
+}
+
+.alert .content.label {
+  -fx-text-fill: -fx-secondary;
+  -fx-font-size: 16px;
+}
+
+.alert .header-panel {
+  -fx-background-color: -fx-highlight;
+}
+
+.alert .header-panel .label {
+  -fx-text-fill: -fx-secondary;
+  -fx-font-family: "Press Start 2P";
+  -fx-font-size: 24px;
+}
+
+.alert .button-bar .button {
+  -fx-font-family: "Press Start 2P";
+  -fx-font-size: 14px;
+  -fx-background-color: -fx-primary;
+  -fx-text-fill: -fx-secondary;
+  -fx-border-color: -fx-secondary;
+  -fx-border-width: 2px;
+  -fx-background-radius: 5px;
+  -fx-border-radius: 5px;
+  -fx-padding: 8px 20px;
+  -fx-cursor: hand;
+}
+
+.alert .button-bar .button:hover {
+  -fx-background-color: -fx-highlight;
+}
+
+/* Text Input Selector */
+
+.text-input {
+  -fx-background-color: -fx-primary;
+  -fx-text-fill: -fx-secondary;
+  -fx-border-color: -fx-secondary;
+  -fx-border-width: 2px;
+  -fx-padding: 5px 10px;
+  -fx-font-size: 14px;
+}
+
+/* Components */
+
+/* selector */
 .selector-container {
   -fx-alignment: center;
   -fx-padding: 25px 5px 10px 5px;
@@ -50,7 +261,7 @@ Label, Text {
   -fx-background-color: -fx-secondary;
 }
 
-/* Vertical Menu - VMenu */
+/* vmenu */
 .v-menu {
   -fx-padding: 30px;
   -fx-spacing: 20px;
@@ -74,47 +285,26 @@ Label, Text {
   -fx-background-color: -fx-highlight;
 }
 
-/* Game player views */
-.game-view {
-  -fx-background-color: rgb(19, 19, 19);
-  /* Force background color to be dark to ensure enough contrast with image sprites */
-}
-
-.game-screen-view {
-  -fx-background-color: -fx-primary;
-}
-
-.hud-container {
-  -fx-padding: 10px 0 20px 0;
-  -fx-background-color: -fx-primary;
-  -fx-alignment: center;
-  -fx-spacing: 20px;
-}
-
-.hud-container Label {
-  -fx-font-size: 20px;
-  -fx-font-weight: bold;
-  -fx-text-fill: -fx-secondary;
-  -fx-font-family: "Press Start 2P";
-}
-
-.hud-container .button {
-  -fx-font-size: 15px;
-  -fx-padding: 10px 20px;
-  -fx-min-width: 200px;
-  -fx-background-color: -fx-primary;
-  -fx-text-fill: -fx-secondary;
-  -fx-border-color: -fx-secondary;
-  -fx-border-width: 3px;
-  -fx-background-radius: 5px;
-  -fx-border-radius: 5px;
-}
-
 .canvas-view {
-  -fx-border-color: black;
+  -fx-border-color: -fx-secondary;
   -fx-border-width: 2px;
   -fx-border-style: solid;
-  -fx-background-color: white;
+  -fx-background-size: contain;
+  -fx-background-position: center center;
+}
+
+.scroll-pane {
+  -fx-background-color: transparent;
+}
+.scroll-pane > .viewport {
+  -fx-background-color: transparent;
+}
+
+
+/* Authoring View Specific Styling */
+.side-panel {
+  -fx-pref-width: 300px;
+  -fx-spacing: 10px;
 }
 
 .selected-tile {
@@ -154,13 +344,56 @@ Label, Text {
   -fx-background-color: rgba(255, 215, 0, 0.15);
 }
 
+/* Game Player Styles */
+
+.hud-container {
+  -fx-padding: 10px 0 20px 0;
+  -fx-background-color: -fx-primary;
+  -fx-alignment: center;
+  -fx-spacing: 20px;
+}
+
+.hud-container Label {
+  -fx-font-size: 20px;
+  -fx-font-weight: bold;
+  -fx-text-fill: -fx-secondary;
+  -fx-font-family: "Press Start 2P";
+}
+
+.hud-container .button {
+  -fx-font-size: 15px;
+  -fx-padding: 10px 20px;
+  -fx-min-width: 200px;
+  -fx-background-color: -fx-primary;
+  -fx-text-fill: -fx-secondary;
+  -fx-border-color: -fx-secondary;
+  -fx-border-width: 3px;
+  -fx-background-radius: 5px;
+  -fx-border-radius: 5px;
+}
+
 .end-label {
   -fx-font-family: "Press Start 2P";
   -fx-font-size: 48px;
-  -fx-text-fill: white;
-  -fx-background-color: rgba(0, 0, 0, 0.7);
+  -fx-text-fill: -fx-secondary;
+  -fx-background-color: -fx-primary;
   -fx-padding: 20px;
 }
+
+.save-button {
+  -fx-font-size: 15px;
+  -fx-padding: 10px 20px;
+  -fx-min-width: 200px;
+  -fx-background-color: -fx-primary;
+  -fx-text-fill: -fx-secondary;
+  -fx-translate-y: 120px;
+  -fx-border-color: -fx-secondary;
+  -fx-border-width: 3px;
+  -fx-background-radius: 5px;
+  -fx-border-radius: 5px;
+  -fx-font-family: "Press Start 2P";
+}
+
 
 .end-button {
   -fx-font-size: 15px;
@@ -174,72 +407,4 @@ Label, Text {
   -fx-border-radius: 5px;
   -fx-font-family: "Press Start 2P";
   -fx-translate-y: 80px;
-}
-
-.small-button {
-  -fx-font-size: 10px;
-  -fx-padding: 10px 20px;
-  -fx-min-width: 100px;
-  -fx-background-color: -fx-primary;
-  -fx-text-fill: -fx-secondary;
-  -fx-border-color: -fx-secondary;
-  -fx-border-width: 3px;
-  -fx-background-radius: 5px;
-  -fx-border-radius: 5px;
-  -fx-font-family: "Press Start 2P";
-}
-
-.small-button:hover {
-  -fx-background-color: -fx-highlight;
-}
-
-.game-name {
-  -fx-font-size: 16px;
-  -fx-font-family: "Press Start 2P";
-}
-
-.pagination {
-  -fx-page-information-visible: false;
-  -fx-arrows-visible: false;
-  -fx-background-color: transparent;
-  -fx-padding: 20px;
-  -fx-spacing: 10px;
-  -fx-alignment: center;
-}
-
-.pagination > .pagination-control > .control-box {
-  -fx-spacing: 0;
-  -fx-font-size: 12;
-
-  -fx-border-width: 2px;
-  -fx-font-family: "Press Start 2P";
-}
-
-.pagination .number-button {
-  -fx-background-color: -fx-primary;
-  -fx-text-fill: -fx-secondary;
-  -fx-border-color: -fx-secondary;
-}
-
-.pagination .number-button:hover {
-  -fx-background-color: -fx-highlight;
-}
-
-.pagination > .pagination-control > .control-box > .number-button:selected,
-.pagination > .pagination-control > .control-box > .bullet-button:selected{
-  -fx-background-color: -fx-highlight;
-}
-
-.game-card {
-  -fx-background-color: transparent;
-  -fx-padding: 10px;
-  -fx-min-width: 250px;
-  -fx-alignment: center;
-  -fx-spacing: 10px;
-}
-
-.game-grid {
-  -fx-spacing: 30px;
-  -fx-padding: 20px;
-  -fx-alignment: center;
 }

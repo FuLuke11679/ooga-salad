@@ -4,11 +4,12 @@ import javafx.scene.Group;
 import javafx.stage.Stage;
 import oogasalad.authoring.controller.AuthoringController;
 import oogasalad.authoring.model.AuthoringModel;
-import oogasalad.authoring.view.AuthoringView;
+import oogasalad.authoring.view.mainView.AuthoringView;
 import oogasalad.engine.utility.LoggingManager;
 import oogasalad.engine.view.SplashScreenView;
 import oogasalad.player.controller.GameInputManager;
 import oogasalad.player.model.GameState;
+import oogasalad.player.model.api.GameStateFactory;
 import oogasalad.player.view.GameScreenView;
 import oogasalad.player.view.GameSelectorView;
 
@@ -94,11 +95,21 @@ public class MainController {
    *
    * @param gameFolderName name of game folder to create
    * @param randomized     if levels should be randomized
+   * @return true if the game player was successfully loaded and false if the view could not be
+   * loaded
    */
-  public void showGamePlayerView(String gameFolderName, boolean randomized) {
-    GameScreenView myGameScreenView = new GameScreenView(this, new GameState(3), gameFolderName,
-        randomized);
-    myInputManager.getRoot().getChildren().add(myGameScreenView.getRoot());
+  public boolean showGamePlayerView(String gameFolderName, boolean randomized) {
+    try {
+      GameState myGameState = GameStateFactory.createFromConfig(gameFolderName);
+      GameScreenView myGameScreenView = new GameScreenView(this, myGameState, gameFolderName,
+          randomized);
+      myInputManager.getRoot().getChildren().add(myGameScreenView.getRoot());
+    } catch (Exception e) {
+      LoggingManager.LOGGER.warn("Unable to load game player view for folder: {}", gameFolderName);
+      LoggingManager.LOGGER.warn(e.getMessage());
+      return false;
+    }
+    return true;
   }
 
   /**

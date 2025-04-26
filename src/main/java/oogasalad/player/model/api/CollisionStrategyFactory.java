@@ -50,7 +50,8 @@ public class CollisionStrategyFactory {
     }
   }
 
-  private static Object extractFieldValue(RecordComponent component, CollisionEventInterface event) {
+  private static Object extractFieldValue(RecordComponent component,
+      CollisionEventInterface event) {
     try {
       return component.getAccessor().invoke(event);
     } catch (Exception e) {

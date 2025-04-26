@@ -8,7 +8,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import oogasalad.authoring.model.AuthoringModel;
 import oogasalad.authoring.model.LevelDraft;
 import oogasalad.engine.config.util.ConditionSerializer;
@@ -110,27 +109,32 @@ public class JsonConfigBuilder {
     ObjectNode settings = root.putObject("mapInfo");
     settings.put("width", draft.getWidth());
     settings.put("height", draft.getHeight());
+    if (draft.getBackgroundImage() != null) {
+      settings.put("backgroundImagePath",
+          getImagePath(draft.getBackgroundImage().getAbsolutePath()));
+    }
 
     // === layout ===
     ArrayNode layout = root.putArray("layout");
-    double tileSize = 40.0;
-    double threshold = 1.0;
 
-    for (int row = 0; row < draft.getHeight(); row++) {
-      List<String> rowTiles = new ArrayList<>();
-      for (int col = 0; col < draft.getWidth(); col++) {
-        double x = col * tileSize;
-        double y = row * tileSize;
-        Optional<EntityPlacement> opt = draft.findEntityPlacementAt(x, y, threshold);
-        if (opt.isPresent()) {
-          EntityPlacement placement = opt.get();
-          int entityId = entityToIdMap.getOrDefault(placement.getTypeString(), 0);
-          int modeIndex = getModeIndex(placement);
-          rowTiles.add(entityId + "." + modeIndex);
-        } else {
-          rowTiles.add("0");
-        }
+    // initialize 2D grid
+    String[][] tileGrid = new String[draft.getHeight()][draft.getWidth()];
+    for (int r = 0; r < draft.getHeight(); r++) {
+      for (int c = 0; c < draft.getWidth(); c++) {
+        tileGrid[r][c] = "0"; // default to empty
       }
+    }
+
+    // fill grid with entity placements
+    for (EntityPlacement placement : draft.getEntityPlacements()) {
+      int row = (int) placement.getY();
+      int col = (int) placement.getX();
+      int entityId = entityToIdMap.getOrDefault(placement.getTypeString(), 0);
+      int modeIndex = getModeIndex(placement);
+      tileGrid[row][col] = entityId + "." + modeIndex;
+    }
+
+    for (String[] rowTiles : tileGrid) {
       layout.add(String.join(" ", rowTiles));
     }
 
@@ -140,6 +144,7 @@ public class JsonConfigBuilder {
 
     return root;
   }
+
 
   private void serializeSpawnEvents(LevelDraft draft, Map<String, Integer> idMap,
       ObjectMapper mapper, ArrayNode array) {
@@ -165,8 +170,12 @@ public class JsonConfigBuilder {
     for (ModeChangeEventRecord record : draft.getModeChangeEvents()) {
       ObjectNode event = mapper.createObjectNode();
       event.put(ENTITY_TYPE, String.valueOf(idMap.get(record.entityType().type())));
-      event.put("currentMode", record.currentMode());
-      event.put("nextMode", record.nextMode());
+
+      ObjectNode modeChangeInfo = event.putObject("modeChangeInfo");
+      modeChangeInfo.put("originalMode", record.modeChangeInfo().originalMode());
+      modeChangeInfo.put("transitionMode", record.modeChangeInfo().transitionMode());
+      modeChangeInfo.put("revertTime", record.modeChangeInfo().revertTime());
+      modeChangeInfo.put("transitionTime", record.modeChangeInfo().transitionTime());
 
       event.set("changeCondition", safeSerializeCondition(record.changeCondition(), mapper));
       array.add(event);
@@ -212,8 +221,10 @@ public class JsonConfigBuilder {
 
   private void addEntityBlocks(EntityTypeRecord type, ObjectNode entityTypeNode) {
     ArrayNode blocksArray = entityTypeNode.putArray("blocks");
-    for (String block : type.blocks()) {
-      blocksArray.add(block);
+    if (type.blocks() != null) {
+      for (String block : type.blocks()) {
+        blocksArray.add(block);
+      }
     }
   }
 
@@ -265,10 +276,11 @@ public class JsonConfigBuilder {
   }
 
   private String getImagePath(String fullPath) {
-    // Extract just the file name from the full path
-    String fileName = fullPath.substring(fullPath.lastIndexOf('/') + 1);
+    String normalized = fullPath.replace("\\", "/"); // convert Windows \ to /
+    String fileName = normalized.substring(normalized.lastIndexOf('/') + 1);
     return "assets/" + fileName;
   }
+
 
   private JsonNode safeSerializeCondition(Object condition, ObjectMapper mapper) {
     JsonNode serialized = ConditionSerializer.serialize(condition, mapper);

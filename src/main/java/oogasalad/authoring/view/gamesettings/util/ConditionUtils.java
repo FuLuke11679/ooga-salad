@@ -231,6 +231,12 @@ public class ConditionUtils {
         return getString(condition, field);
     }
 
+    /**
+     * Returns string for a field
+     * @param condition condition
+     * @param field field
+     * @return string
+     */
     public static String getString(Object condition, Field field) {
         try {
             field.setAccessible(true);
@@ -430,7 +436,7 @@ public class ConditionUtils {
         try {
             return Integer.parseInt(value);
         } catch (NumberFormatException e) {
-            LoggingManager.LOGGER.debug("Failed to parse int value: " + value, e);
+          LoggingManager.LOGGER.debug("Failed to parse int value: {}", value, e);
             return defaultValue;
         }
     }

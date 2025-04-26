@@ -6,15 +6,14 @@ import java.lang.reflect.Constructor;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
-import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import oogasalad.engine.records.config.model.CollisionEventInterface;
 import oogasalad.engine.utility.FileUtility;
 import oogasalad.engine.utility.LanguageManager;
 import oogasalad.engine.utility.LoggingManager;
+import oogasalad.engine.view.components.FormattingUtil;
 import oogasalad.engine.view.components.Selector;
 
 /**
@@ -103,15 +102,13 @@ public class CollisionEventView {
 
     for (String parameter : getCollisionRequiredFields(mySelector.getValue()).keySet()) {
       Label parameterLabel = new Label(parameter + ": ");
-      TextField parameterField = new TextField();
-
+      TextField parameterField = FormattingUtil.createTextField();
+      parameterField.setId("parameter-" + parameter);
       VBox fieldGroup = new VBox(4); // small gap between label and text field
       fieldGroup.getChildren().addAll(parameterLabel, parameterField);
-
       parameterBox.getChildren().add(fieldGroup);
       myParameterFields.add(parameterField);
     }
-
     myParameters.getChildren().add(parameterBox);
   }
 

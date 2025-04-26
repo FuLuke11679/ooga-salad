@@ -23,7 +23,6 @@ import util.DukeApplicationTest;
 public class ModeChangeEventDialogTest extends DukeApplicationTest {
 
   private LevelDraft level;
-  private ModeChangeEventDialog dialog;
 
   @Override
   public void start(Stage stage) {
@@ -43,7 +42,7 @@ public class ModeChangeEventDialogTest extends DukeApplicationTest {
     Map<String, EntityTypeRecord> map = new HashMap<>();
     map.put("Ghost", entity);
 
-    dialog = new ModeChangeEventDialog(map, level);
+    ModeChangeEventDialog dialog = new ModeChangeEventDialog(map, level);
     dialog.initOwner(stage);
     dialog.show();
   }
@@ -79,8 +78,8 @@ public class ModeChangeEventDialogTest extends DukeApplicationTest {
 
     ModeChangeEventRecord event = table.getItems().get(0);
     assertEquals("Ghost", event.entityType().type());
-    assertEquals("chase", event.currentMode());
-    assertEquals("scatter", event.nextMode());
+    assertEquals("chase", event.modeChangeInfo().originalMode());
+    assertEquals("scatter", event.modeChangeInfo().transitionMode());
     assertEquals("time", event.changeCondition().type());
     assertEquals(10, event.changeCondition().parameters().get("amount"));
   }

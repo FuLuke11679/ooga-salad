@@ -22,18 +22,12 @@ import oogasalad.engine.records.config.EntityConfigRecord;
 import oogasalad.engine.records.config.GameConfigRecord;
 import oogasalad.engine.records.config.ImageConfigRecord;
 import oogasalad.engine.records.config.ModeConfigRecord;
-import oogasalad.engine.records.config.model.EntityPropertiesRecord;
-import oogasalad.engine.records.config.model.LevelRecord;
-import oogasalad.engine.records.config.model.MetadataRecord;
-import oogasalad.engine.records.config.model.ParsedLevelRecord;
-import oogasalad.engine.records.config.model.SettingsRecord;
-import oogasalad.engine.records.config.model.SpawnEventRecord;
+import oogasalad.engine.records.config.model.*;
 import oogasalad.engine.records.config.model.controlConfig.ControlConfigInterface;
 import oogasalad.engine.records.config.model.losecondition.LoseConditionInterface;
 import oogasalad.engine.records.config.model.wincondition.WinConditionInterface;
 import oogasalad.engine.records.model.ConditionRecord;
 import oogasalad.engine.records.model.EntityTypeRecord;
-import oogasalad.engine.records.model.GameSettingsRecord;
 import oogasalad.engine.records.model.MapInfoRecord;
 import oogasalad.engine.records.model.MetaDataRecord;
 import oogasalad.engine.records.model.ModeChangeEventRecord;
@@ -63,9 +57,12 @@ import oogasalad.engine.utility.LoggingManager;
 public class JsonConfigParser implements ConfigParserInterface {
 
   public static final String ENTITY_TYPE = "entityType";
+  public static final String MODE_CHANGE = "modeChangeInfo";
   private final ObjectMapper mapper;
   private Map<String, EntityConfigRecord> entityMap;
   private final Map<String, EntityTypeRecord> entityTypeMap = new HashMap<>();
+  private String gameFolderBasePath;
+
 
   private static final String JSON_IDENTIFIER = ".json";
 
@@ -90,6 +87,9 @@ public class JsonConfigParser implements ConfigParserInterface {
    * @throws ConfigException if the file is missing or cannot be parsed correctly
    */
   public ConfigModelRecord loadFromFile(String filepath) throws ConfigException {
+
+    this.gameFolderBasePath = new File(filepath).getParent();
+
     // Step 1: Load primary game config JSON (e.g., gameConfig.json)
     GameConfigRecord gameConfig = loadGameConfig(filepath);
 
@@ -122,7 +122,7 @@ public class JsonConfigParser implements ConfigParserInterface {
     }
 
     // Step 6: Create game settings with merged defaults and level-specific map info
-    GameSettingsRecord settings = createGameSettings(gameConfig);
+    SettingsRecord settings = createGameSettings(gameConfig);
 
     // Step 7: Parse collision rules and win condition
     List<CollisionRule> collisionRules = convertToCollisionRules(gameConfig);
@@ -152,7 +152,6 @@ public class JsonConfigParser implements ConfigParserInterface {
       List<ModeChangeEventRecord> modeChangeEvents = parseModeChangeEvents(root, idToEntityType);
 
       return new ParsedLevelRecord(placements, mapInfo, spawnEvents, modeChangeEvents);
-
     } catch (IOException e) {
       throw new ConfigException("Error in loading level config", e);
     }
@@ -196,12 +195,15 @@ public class JsonConfigParser implements ConfigParserInterface {
       if (type == null) {
         throw new ConfigException("Unknown entity ID in modeChangeEvents: " + id);
       }
+      ModeChangeInfo changeInfo = new ModeChangeInfo(
+          eventNode.get(MODE_CHANGE).get("originalMode").asText(),
+          eventNode.get(MODE_CHANGE).get("transitionMode").asText(),
+          eventNode.get(MODE_CHANGE).get("revertTime").asInt(),
+          eventNode.get(MODE_CHANGE).get("transitionTime").asInt());
 
-      String currentMode = eventNode.get("currentMode").asText();
-      String nextMode = eventNode.get("nextMode").asText();
       ConditionRecord changeCondition = parseCondition(eventNode.get("changeCondition"));
 
-      modeChangeEvents.add(new ModeChangeEventRecord(type, currentMode, nextMode, changeCondition));
+      modeChangeEvents.add(new ModeChangeEventRecord(type, changeInfo, changeCondition));
     }
 
     return modeChangeEvents;
@@ -332,13 +334,15 @@ public class JsonConfigParser implements ConfigParserInterface {
         gameConfig.metadata().gameDescription());
   }
 
-  private GameSettingsRecord createGameSettings(GameConfigRecord gameConfig) {
+  private SettingsRecord createGameSettings(GameConfigRecord gameConfig) {
     SettingsRecord baseSettings = gameConfig.settings();
 
-    return new GameSettingsRecord(
+    return new SettingsRecord(
         baseSettings.gameSpeed(),
         baseSettings.startingLives(),
-        baseSettings.initialScore()
+        baseSettings.initialScore(),
+        baseSettings.winCondition(),
+        baseSettings.loseCondition()
     );
   }
 
@@ -431,7 +435,7 @@ public class JsonConfigParser implements ConfigParserInterface {
    */
   public GameConfigRecord loadGameConfig(String filepath) throws ConfigException {
     try {
-      JsonNode root = mapper.readTree(new File(filepath));
+      JsonNode root = mapper.readTree(new File(filepath).toURI().toURL());
 
       MetadataRecord metadata = parseMetadata(root);
       SettingsRecord defaultSettings = parseDefaultSettings(root);
@@ -474,24 +478,6 @@ public class JsonConfigParser implements ConfigParserInterface {
       }
     }
     return collisions;
-  }
-
-  private SettingsRecord mergeSettings(SettingsRecord defaults, SettingsRecord override) {
-    if (override == null) {
-      return defaults;
-    }
-
-    return new SettingsRecord(
-        pick(override.gameSpeed(), defaults.gameSpeed()),
-        pick(override.startingLives(), defaults.startingLives()),
-        pick(override.initialScore(), defaults.initialScore()),
-        pick(override.winCondition(), defaults.winCondition()),
-        pick(override.loseCondition(), defaults.loseCondition())
-    );
-  }
-
-  private <T> T pick(T overrideValue, T defaultValue) {
-    return overrideValue != null ? overrideValue : defaultValue;
   }
 
   private String getFolderPath(String filepath) throws ConfigException {
