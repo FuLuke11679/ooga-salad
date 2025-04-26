@@ -8,7 +8,6 @@ import oogasalad.engine.utility.LoggingManager;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
-import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -119,21 +118,39 @@ public class ConditionValueExtractor {
      */
     private static String tryMethodsWithKeyword(Object condition, Method[] methods, String keyword) {
         for (Method method : methods) {
-            if (method.getParameterCount() > 0 ||
-                    method.getReturnType().equals(void.class) ||
-                    isObjectMethod(method)) {
+            // Skip methods that don't meet criteria
+            if (!isValidValueMethod(method)) {
                 continue;
             }
 
-            String methodName = method.getName().toLowerCase();
-            if (methodName.contains(keyword.toLowerCase())) {
-                String value = invokeMethod(condition, method);
-                if (!value.isEmpty()) {
-                    return value;
-                }
+            // Check if method name contains the keyword
+            if (!methodNameContainsKeyword(method, keyword)) {
+                continue;
+            }
+
+            // Try to invoke the method
+            String value = invokeMethod(condition, method);
+            if (!value.isEmpty()) {
+                return value;
             }
         }
         return "";
+    }
+
+    /**
+     * Check if a method meets basic criteria for returning a value
+     */
+    private static boolean isValidValueMethod(Method method) {
+        return method.getParameterCount() == 0 &&
+                !method.getReturnType().equals(void.class) &&
+                isNotObjectMethod(method);
+    }
+
+    /**
+     * Check if method name contains the specified keyword
+     */
+    private static boolean methodNameContainsKeyword(Method method, String keyword) {
+        return method.getName().toLowerCase().contains(keyword.toLowerCase());
     }
 
     /**
@@ -143,7 +160,7 @@ public class ConditionValueExtractor {
         for (Method method : methods) {
             if (method.getParameterCount() == 0 &&
                     !method.getReturnType().equals(void.class) &&
-                    !isObjectMethod(method)) {
+                    isNotObjectMethod(method)) {
 
                 String value = invokeMethod(condition, method);
                 if (!value.isEmpty()) {
@@ -157,15 +174,15 @@ public class ConditionValueExtractor {
     /**
      * Check if a method is one of the standard Object methods we want to skip
      */
-    private static boolean isObjectMethod(Method method) {
+    private static boolean isNotObjectMethod(Method method) {
         String name = method.getName();
-        return name.equals("hashCode") ||
-                name.equals("toString") ||
-                name.equals("getClass") ||
-                name.equals("equals") ||
-                name.equals("notify") ||
-                name.equals("notifyAll") ||
-                name.equals("wait");
+        return !name.equals("hashCode") &&
+                !name.equals("toString") &&
+                !name.equals("getClass") &&
+                !name.equals("equals") &&
+                !name.equals("notify") &&
+                !name.equals("notifyAll") &&
+                !name.equals("wait");
     }
 
     /**
@@ -217,21 +234,37 @@ public class ConditionValueExtractor {
     /**
      * Try to extract value from fields with a specific name
      */
+    /**
+     * Try to extract value from fields with a specific name
+     */
     private static String tryFieldsWithName(Object condition, Field[] fields, String fieldName) {
         for (Field field : fields) {
+            // Skip static fields
             if (Modifier.isStatic(field.getModifiers())) {
                 continue;
             }
 
-            String currentFieldName = field.getName().toLowerCase();
-            if (currentFieldName.contains(fieldName.toLowerCase())) {
-                String value = extractFieldValue(condition, field);
-                if (!value.isEmpty()) {
-                    return value;
-                }
+            // Check if field name matches or contains the search term
+            if (!fieldMatchesName(field, fieldName)) {
+                continue;
+            }
+
+            // Try to extract value
+            String value = extractFieldValue(condition, field);
+            if (!value.isEmpty()) {
+                return value;
             }
         }
         return "";
+    }
+
+    /**
+     * Check if field name matches or contains the specified name
+     */
+    private static boolean fieldMatchesName(Field field, String fieldName) {
+        String currentFieldName = field.getName().toLowerCase();
+        String searchName = fieldName.toLowerCase();
+        return currentFieldName.equals(searchName) || currentFieldName.contains(searchName);
     }
 
     /**
