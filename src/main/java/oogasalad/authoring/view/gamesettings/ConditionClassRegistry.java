@@ -21,6 +21,16 @@ public class ConditionClassRegistry {
     // Record suffix
     private static final String RECORD_SUFFIX = "Record";
 
+    // Condition type constants
+    private static final String SURVIVE_FOR_TIME = "SurviveForTime";
+    private static final String ENTITY_BASED = "EntityBased";
+    private static final String LIVES_BASED = "LivesBased";
+
+    // Message key constants
+    private static final String SURVIVE_TIME_MESSAGE_KEY = "SURVIVE_TIME_SECONDS";
+    private static final String ENTITY_TYPE_MESSAGE_KEY = "ENTITY_TYPE";
+    private static final String LIVES_REMAINING_MESSAGE_KEY = "LIVES_REMAINING";
+
     // Maps to store condition class information
     private final Map<String, Class<?>> winConditionClasses = new HashMap<>();
     private final Map<String, Class<?>> loseConditionClasses = new HashMap<>();
@@ -106,20 +116,20 @@ public class ConditionClassRegistry {
      */
     private void applyDefaultLabels() {
         // Win condition default labels
-        if (winConditionClasses.containsKey("SurviveForTime") &&
-                !winConditionLabels.containsKey("SurviveForTime")) {
-            winConditionLabels.put("SurviveForTime", LanguageManager.getMessage("SURVIVE_TIME_SECONDS"));
+        if (winConditionClasses.containsKey(SURVIVE_FOR_TIME) &&
+                !winConditionLabels.containsKey(SURVIVE_FOR_TIME)) {
+            winConditionLabels.put(SURVIVE_FOR_TIME, LanguageManager.getMessage(SURVIVE_TIME_MESSAGE_KEY));
         }
 
-        if (winConditionClasses.containsKey("EntityBased") &&
-                !winConditionLabels.containsKey("EntityBased")) {
-            winConditionLabels.put("EntityBased", LanguageManager.getMessage("ENTITY_TYPE"));
+        if (winConditionClasses.containsKey(ENTITY_BASED) &&
+                !winConditionLabels.containsKey(ENTITY_BASED)) {
+            winConditionLabels.put(ENTITY_BASED, LanguageManager.getMessage(ENTITY_TYPE_MESSAGE_KEY));
         }
 
         // Lose condition default labels
-        if (loseConditionClasses.containsKey("LivesBased") &&
-                !loseConditionLabels.containsKey("LivesBased")) {
-            loseConditionLabels.put("LivesBased", LanguageManager.getMessage("LIVES_REMAINING"));
+        if (loseConditionClasses.containsKey(LIVES_BASED) &&
+                !loseConditionLabels.containsKey(LIVES_BASED)) {
+            loseConditionLabels.put(LIVES_BASED, LanguageManager.getMessage(LIVES_REMAINING_MESSAGE_KEY));
         }
     }
 
@@ -131,16 +141,16 @@ public class ConditionClassRegistry {
             Class<?> surviveForTimeClass = Class.forName(WIN_CONDITION_PACKAGE + ".SurviveForTimeConditionRecord");
             Class<?> entityBasedClass = Class.forName(WIN_CONDITION_PACKAGE + ".EntityBasedConditionRecord");
 
-            winConditionClasses.put("SurviveForTime", surviveForTimeClass);
-            winConditionClasses.put("EntityBased", entityBasedClass);
+            winConditionClasses.put(SURVIVE_FOR_TIME, surviveForTimeClass);
+            winConditionClasses.put(ENTITY_BASED, entityBasedClass);
 
             // Setup parameter types
-            winConditionParamTypes.put("SurviveForTime", new Class<?>[] { int.class });
-            winConditionParamTypes.put("EntityBased", new Class<?>[] { String.class });
+            winConditionParamTypes.put(SURVIVE_FOR_TIME, new Class<?>[] { int.class });
+            winConditionParamTypes.put(ENTITY_BASED, new Class<?>[] { String.class });
 
             // Setup labels
-            winConditionLabels.put("SurviveForTime", LanguageManager.getMessage("SURVIVE_TIME_SECONDS"));
-            winConditionLabels.put("EntityBased", LanguageManager.getMessage("ENTITY_TYPE"));
+            winConditionLabels.put(SURVIVE_FOR_TIME, LanguageManager.getMessage(SURVIVE_TIME_MESSAGE_KEY));
+            winConditionLabels.put(ENTITY_BASED, LanguageManager.getMessage(ENTITY_TYPE_MESSAGE_KEY));
         } catch (ClassNotFoundException ex) {
             LoggingManager.LOGGER.error("Critical error: Could not load default win condition classes", ex);
         }
@@ -152,13 +162,13 @@ public class ConditionClassRegistry {
     private void loadDefaultLoseConditions() {
         try {
             Class<?> livesBasedClass = Class.forName(LOSE_CONDITION_PACKAGE + ".LivesBasedConditionRecord");
-            loseConditionClasses.put("LivesBased", livesBasedClass);
+            loseConditionClasses.put(LIVES_BASED, livesBasedClass);
 
             // Setup parameter types
-            loseConditionParamTypes.put("LivesBased", new Class<?>[] {});
+            loseConditionParamTypes.put(LIVES_BASED, new Class<?>[] {});
 
             // Setup labels
-            loseConditionLabels.put("LivesBased", LanguageManager.getMessage("LIVES_REMAINING"));
+            loseConditionLabels.put(LIVES_BASED, LanguageManager.getMessage(LIVES_REMAINING_MESSAGE_KEY));
         } catch (ClassNotFoundException ex) {
             LoggingManager.LOGGER.error("Critical error: Could not load default lose condition classes", ex);
         }
