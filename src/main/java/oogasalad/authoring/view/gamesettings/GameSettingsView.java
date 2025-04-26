@@ -13,7 +13,6 @@ import javafx.stage.Stage;
 import oogasalad.authoring.controller.AuthoringController;
 import oogasalad.authoring.view.CollisionRuleEditorView;
 import oogasalad.authoring.view.gamesettings.util.ConditionUtils;
-import oogasalad.authoring.view.gamesettings.util.ReflectionUtils;
 import oogasalad.authoring.view.gamesettings.util.UIFactory;
 import oogasalad.engine.records.config.model.SettingsRecord;
 import oogasalad.engine.records.config.model.losecondition.LivesBasedConditionRecord;
@@ -38,16 +37,6 @@ public class GameSettingsView {
   private static final String WIN_CONDITION_PACKAGE = "oogasalad.engine.records.config.model.wincondition";
   private static final String LOSE_CONDITION_PACKAGE = "oogasalad.engine.records.config.model.losecondition";
   private static final String RECORD_SUFFIX = "Record";
-
-  // Condition type constants
-  private static final String SURVIVE_FOR_TIME_TYPE = "SurviveForTime";
-  private static final String ENTITY_BASED_TYPE = "EntityBased";
-  private static final String LIVES_BASED_TYPE = "LivesBased";
-
-  // Message key constants
-  private static final String SURVIVE_TIME_MESSAGE_KEY = "SURVIVE_TIME_SECONDS";
-  private static final String ENTITY_TYPE_MESSAGE_KEY = "ENTITY_TYPE";
-  private static final String LIVES_REMAINING_MESSAGE_KEY = "LIVES_REMAINING";
 
   // Maps to store condition information
   private final Map<String, Class<?>> winConditionClasses = new HashMap<>();
@@ -74,6 +63,7 @@ public class GameSettingsView {
   private ComboBox<String> loseConditionTypeComboBox;
   private TextField loseConditionValueField;
   private Label loseConditionValueLabel;
+  private final ConditionClassRegistry conditionRegistry;
 
   /**
    * Constructor initializes the view with the given controller
@@ -82,8 +72,8 @@ public class GameSettingsView {
     this.controller = controller;
     this.gameSettings = controller.getModel().getDefaultSettings();
     this.rootNode = new HBox();
+    this.conditionRegistry = new ConditionClassRegistry();
 
-    loadConditionClasses();
     setupUI();
     bindToModel();
   }
@@ -135,135 +125,6 @@ public class GameSettingsView {
     loseConditionTypeComboBox.setValue(ConditionUtils.getConditionType(gameSettings.loseCondition()));
     loseConditionValueField.setText(ConditionUtils.getConditionValue(gameSettings.loseCondition(), gameSettings));
     updateLoseConditionValueLabel();
-  }
-
-  // ===== PRIVATE METHODS =====
-
-  /**
-   * Load available win and lose condition classes using reflection
-   */
-  private void loadConditionClasses() {
-    try {
-      Class<?> winConditionInterface = Class.forName(WIN_CONDITION_PACKAGE + ".WinConditionInterface");
-      winConditionClasses.putAll(ReflectionUtils.findConditionClasses(WIN_CONDITION_PACKAGE, winConditionInterface));
-      setupConditionMetadata(winConditionClasses, winConditionLabels, winConditionParamTypes);
-
-      Class<?> loseConditionInterface = Class.forName(LOSE_CONDITION_PACKAGE + ".LoseConditionInterface");
-      loseConditionClasses.putAll(ReflectionUtils.findConditionClasses(LOSE_CONDITION_PACKAGE, loseConditionInterface));
-      setupConditionMetadata(loseConditionClasses, loseConditionLabels, loseConditionParamTypes);
-
-      if (winConditionClasses.isEmpty()) {
-        LoggingManager.LOGGER.warn("No win condition classes found via reflection. Using hardcoded defaults.");
-        loadDefaultWinConditions();
-      }
-
-      if (loseConditionClasses.isEmpty()) {
-        LoggingManager.LOGGER.warn("No lose condition classes found via reflection. Using hardcoded defaults.");
-        loadDefaultLoseConditions();
-      }
-
-      LoggingManager.LOGGER.info("Loaded {} win condition classes and {} lose condition classes",
-              winConditionClasses.size(), loseConditionClasses.size());
-
-    } catch (ClassNotFoundException e) {
-      LoggingManager.LOGGER.error("Error loading condition interfaces", e);
-      loadDefaultConditions();
-    }
-  }
-
-  /**
-   * Setup metadata for condition classes by using reflection
-   */
-  private void setupConditionMetadata(
-          Map<String, Class<?>> conditionClasses,
-          Map<String, String> conditionLabels,
-          Map<String, Class<?>[]> paramTypes) {
-
-    // Process each condition class
-    conditionClasses.forEach((conditionType, conditionClass) -> {
-      // Set default label
-      conditionLabels.put(conditionType, conditionType + " Value");
-
-      // Find and set label metadata
-      ReflectionUtils.findLabelForCondition(conditionType, conditionClass, conditionLabels);
-
-      // Find and set parameter type metadata
-      ReflectionUtils.findParameterTypesForCondition(conditionType, conditionClass, paramTypes);
-    });
-
-    // Apply default labels for known condition types
-    applyDefaultLabels(conditionLabels);
-  }
-
-  /**
-   * Apply default labels for known condition types if they weren't found through reflection
-   */
-  private void applyDefaultLabels(Map<String, String> conditionLabels) {
-    applyDefaultLabelIfMissing(conditionLabels, SURVIVE_FOR_TIME_TYPE , SURVIVE_TIME_MESSAGE_KEY);
-    applyDefaultLabelIfMissing(conditionLabels, ENTITY_BASED_TYPE, ENTITY_TYPE_MESSAGE_KEY);
-    applyDefaultLabelIfMissing(conditionLabels, LIVES_BASED_TYPE, LIVES_REMAINING_MESSAGE_KEY);
-  }
-
-  /**
-   * Helper method to apply a default label if it's missing
-   */
-  private void applyDefaultLabelIfMissing(
-          Map<String, String> conditionLabels,
-          String conditionType,
-          String messageKey) {
-
-    if (!conditionLabels.containsKey(conditionType)) {
-      conditionLabels.put(conditionType, LanguageManager.getMessage(messageKey));
-    }
-  }
-
-  /**
-   * Load default conditions
-   */
-  private void loadDefaultConditions() {
-    loadDefaultWinConditions();
-    loadDefaultLoseConditions();
-  }
-
-  /**
-   * Load default win condition classes when reflection fails
-   */
-  private void loadDefaultWinConditions() {
-    try {
-      Class<?> surviveForTimeClass = Class.forName(WIN_CONDITION_PACKAGE + ".SurviveForTimeConditionRecord");
-      Class<?> entityBasedClass = Class.forName(WIN_CONDITION_PACKAGE + ".EntityBasedConditionRecord");
-
-      winConditionClasses.put(SURVIVE_FOR_TIME_TYPE, surviveForTimeClass);
-      winConditionClasses.put(ENTITY_BASED_TYPE, entityBasedClass);
-
-      // Setup parameter types
-      winConditionParamTypes.put(SURVIVE_FOR_TIME_TYPE, new Class<?>[] { int.class });
-      winConditionParamTypes.put(ENTITY_BASED_TYPE, new Class<?>[] { String.class });
-
-      // Setup labels
-      winConditionLabels.put(SURVIVE_FOR_TIME_TYPE, LanguageManager.getMessage(SURVIVE_TIME_MESSAGE_KEY));
-      winConditionLabels.put(ENTITY_BASED_TYPE, LanguageManager.getMessage(ENTITY_TYPE_MESSAGE_KEY));
-    } catch (ClassNotFoundException ex) {
-      LoggingManager.LOGGER.error("Critical error: Could not load default win condition classes", ex);
-    }
-  }
-
-  /**
-   * Load default lose condition classes when reflection fails
-   */
-  private void loadDefaultLoseConditions() {
-    try {
-      Class<?> livesBasedClass = Class.forName(LOSE_CONDITION_PACKAGE + ".LivesBasedConditionRecord");
-      loseConditionClasses.put(LIVES_BASED_TYPE, livesBasedClass);
-
-      // Setup parameter types
-      loseConditionParamTypes.put(LIVES_BASED_TYPE, new Class<?>[] {});
-
-      // Setup labels
-      loseConditionLabels.put(LIVES_BASED_TYPE, LanguageManager.getMessage(LIVES_REMAINING_MESSAGE_KEY));
-    } catch (ClassNotFoundException ex) {
-      LoggingManager.LOGGER.error("Critical error: Could not load default lose condition classes", ex);
-    }
   }
 
   /**
@@ -390,7 +251,7 @@ public class GameSettingsView {
   private void createWinConditionComponents() {
     // Create win condition type dropdown
     winConditionTypeComboBox = new ComboBox<>(FXCollections.observableArrayList(
-            winConditionClasses.keySet()));
+            conditionRegistry.getWinConditionTypes()));
     winConditionTypeComboBox.setValue(ConditionUtils.getConditionType(gameSettings.winCondition()));
     winConditionTypeComboBox.setPrefWidth(150);
 
@@ -409,7 +270,7 @@ public class GameSettingsView {
   private void createLoseConditionComponents() {
     // Create lose condition type dropdown
     loseConditionTypeComboBox = new ComboBox<>(FXCollections.observableArrayList(
-            loseConditionClasses.keySet()));
+            conditionRegistry.getLoseConditionTypes()));
     loseConditionTypeComboBox.setValue(ConditionUtils.getConditionType(gameSettings.loseCondition()));
     loseConditionTypeComboBox.setPrefWidth(150);
 
@@ -525,16 +386,20 @@ public class GameSettingsView {
     String value = winConditionValueField.getText();
 
     try {
-      // Get the selected class from our map
-      Class<?> conditionClass = winConditionClasses.get(typeName);
+      // Get the selected class from the registry
+      Class<?> conditionClass = conditionRegistry.getWinConditionClass(typeName);
       if (conditionClass == null) {
         LoggingManager.LOGGER.warn("Win condition class not found for type: {}", typeName);
         return createDefaultWinCondition();
       }
 
+      // Create a temporary map with just the parameter types for this condition
+      Map<String, Class<?>[]> paramTypesMap = new HashMap<>();
+      paramTypesMap.put(typeName, conditionRegistry.getWinConditionParamTypes(typeName));
+
       // Create the condition instance using the appropriate helper method
       return ConditionUtils.createConditionInstance(
-              conditionClass, typeName, value, winConditionParamTypes);
+              conditionClass, typeName, value, paramTypesMap);
     } catch (Exception e) {
       LoggingManager.LOGGER.error("Error creating win condition", e);
       return createDefaultWinCondition();
