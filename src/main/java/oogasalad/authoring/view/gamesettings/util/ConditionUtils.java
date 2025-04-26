@@ -13,7 +13,10 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Utility class for handling condition-related operations
+ * Utility class for handling condition-related operations.
+ * Provides methods for extracting condition types, values, and creating instances
+ * using reflection. This class centralizes common operations related to game conditions
+ * to reduce duplication across the codebase.
  *
  * @author Angela Predolac
  */
@@ -31,9 +34,20 @@ public class ConditionUtils {
             float.class, (value) -> parseFloatWithDefault(value, 0.0f),
             Float.class, (value) -> parseFloatWithDefault(value, 0.0f)
     );
+    private static final String UNCHECKED_WARNING = "unchecked";
 
-    // Interface for type conversion functions
+    /**
+     * Functional interface for string-to-object type conversion operations.
+     * Used within the type converter mapping to provide consistent conversion
+     * behavior for different numeric types while reducing complexity.
+     */
     private interface TypeConverter {
+        /**
+         * Converts a string value to an appropriate object type
+         *
+         * @param value The string value to convert
+         * @return The converted value as an Object
+         */
         Object convert(String value);
     }
 
@@ -287,7 +301,7 @@ public class ConditionUtils {
      * @param paramTypesMap Map containing parameter type information
      * @return A condition instance
      */
-    @SuppressWarnings("unchecked")
+    @SuppressWarnings(UNCHECKED_WARNING)
     public static <T> T createConditionInstance(
             Class<?> conditionClass,
             String typeName,
@@ -311,7 +325,7 @@ public class ConditionUtils {
     /**
      * Create an instance using a no-argument constructor
      */
-    @SuppressWarnings("unchecked")
+    @SuppressWarnings(UNCHECKED_WARNING)
     private static <T> T createNoArgInstance(Class<?> clazz) throws ReflectiveOperationException {
         Constructor<?> constructor = clazz.getDeclaredConstructor();
         return (T) constructor.newInstance();
@@ -320,7 +334,7 @@ public class ConditionUtils {
     /**
      * Create an instance using a single-argument constructor
      */
-    @SuppressWarnings("unchecked")
+    @SuppressWarnings(UNCHECKED_WARNING)
     private static <T> T createSingleArgInstance(
             Class<?> clazz,
             Class<?> paramType,
@@ -415,6 +429,7 @@ public class ConditionUtils {
         try {
             return Integer.parseInt(value);
         } catch (NumberFormatException e) {
+            LoggingManager.LOGGER.debug("Failed to parse int value: " + value, e);
             return defaultValue;
         }
     }
@@ -426,6 +441,7 @@ public class ConditionUtils {
         try {
             return Double.parseDouble(value);
         } catch (NumberFormatException e) {
+            LoggingManager.LOGGER.debug("Failed to parse double value: " + value, e);
             return defaultValue;
         }
     }
