@@ -26,13 +26,13 @@ public class WinConditionPanel extends ConditionPanel {
     @Override
     protected void createUIComponents() {
         // Create win condition type dropdown
-        conditionTypeComboBox = new ComboBox<>();
-        initTypeComboBox(conditionTypeComboBox, registry.getWinConditionTypes());
+        ComboBox<String> typeComboBox = new ComboBox<>();
+        initTypeComboBox(typeComboBox, getRegistry().getWinConditionTypes());
 
         // Create win condition value field and label
-        conditionValueField = new TextField();
-        conditionValueLabel = new Label();
-        initValueComponents(conditionValueField, conditionValueLabel);
+        TextField valueField = new TextField();
+        Label valueLabel = new Label();
+        initValueComponents(valueField, valueLabel);
 
         // Set initial label
         updateValueLabel();
@@ -42,8 +42,8 @@ public class WinConditionPanel extends ConditionPanel {
     protected void updateValueLabel() {
         String selectedType = getSelectedType();
         if (selectedType != null) {
-            String label = registry.getWinConditionLabel(selectedType);
-            conditionValueLabel.setText(label);
+            String label = getRegistry().getWinConditionLabel(selectedType);
+            getConditionValueLabel().setText(label);
         }
     }
 

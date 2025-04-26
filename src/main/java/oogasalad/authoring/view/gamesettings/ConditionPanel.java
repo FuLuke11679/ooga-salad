@@ -14,12 +14,12 @@ import java.util.List;
  */
 public abstract class ConditionPanel {
 
-    protected final ConditionClassRegistry registry;
+    private final ConditionClassRegistry registry;
 
     // UI components
-    protected ComboBox<String> conditionTypeComboBox;
-    protected TextField conditionValueField;
-    protected Label conditionValueLabel;
+    private ComboBox<String> conditionTypeComboBox;
+    private TextField conditionValueField;
+    private Label conditionValueLabel;
 
     /**
      * Creates a new condition panel with the given registry
@@ -27,6 +27,22 @@ public abstract class ConditionPanel {
     public ConditionPanel(ConditionClassRegistry registry) {
         this.registry = registry;
         createUIComponents();
+    }
+
+    public ConditionClassRegistry getRegistry() {
+        return registry;
+    }
+
+    public ComboBox<String> getConditionTypeComboBox() {
+        return conditionTypeComboBox;
+    }
+
+    public TextField getConditionValueField() {
+        return conditionValueField;
+    }
+
+    public Label getConditionValueLabel() {
+        return conditionValueLabel;
     }
 
     /**
