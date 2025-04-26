@@ -9,6 +9,7 @@ import oogasalad.engine.utility.LoggingManager;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -18,6 +19,8 @@ import java.util.Map;
  */
 public class ConditionUtils {
     private static final String RECORD_SUFFIX = "Record";
+    private static final List<String> PRIORITY_FIELD_NAMES =
+            List.of("value", "amount", "time", "entityType", "type", "id", "name");
 
     /**
      * Get the condition type from a condition object
@@ -72,21 +75,40 @@ public class ConditionUtils {
         Class<?> clazz = condition.getClass();
         Method[] methods = clazz.getDeclaredMethods();
 
-        // First try methods that look like getters
+        return findValueFromMethods(condition, methods);
+    }
+
+    /**
+     * Find a value by inspecting methods
+     */
+    private static String findValueFromMethods(Object condition, Method[] methods) {
+        // Filter to only look at likely getter methods
         for (Method method : methods) {
-            if (isLikelyValueGetter(method)) {
-                try {
-                    method.setAccessible(true);
-                    Object result = method.invoke(condition);
-                    if (result != null) {
-                        return result.toString();
-                    }
-                } catch (Exception e) {
-                    // Continue to next method
-                }
+            if (!isLikelyValueGetter(method)) {
+                continue;
+            }
+
+            String result = tryInvokeMethod(condition, method);
+            if (!result.isEmpty()) {
+                return result;
             }
         }
+        return "";
+    }
 
+    /**
+     * Try to invoke a method and get the result as a string
+     */
+    private static String tryInvokeMethod(Object condition, Method method) {
+        try {
+            method.setAccessible(true);
+            Object result = method.invoke(condition);
+            if (result != null) {
+                return result.toString();
+            }
+        } catch (Exception e) {
+            LoggingManager.LOGGER.debug("Failed to invoke method: " + method.getName(), e);
+        }
         return "";
     }
 
@@ -111,27 +133,46 @@ public class ConditionUtils {
      * Check fields with names that suggest they contain primary values
      */
     private static String checkPriorityFields(Object condition, Field[] fields) {
-        // Priority field names that likely contain the primary value
-        String[] priorityNames = {"value", "amount", "time", "entityType", "type", "id", "name"};
-
-        for (String priorityName : priorityNames) {
-            for (Field field : fields) {
-                // Skip static fields - we want instance values
-                if (java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
-                    continue;
-                }
-
-                String fieldName = field.getName().toLowerCase();
-                if (fieldName.equals(priorityName) || fieldName.contains(priorityName)) {
-                    String value = extractFieldValue(condition, field);
-                    if (!value.isEmpty()) {
-                        return value;
-                    }
-                }
+        for (String priorityName : PRIORITY_FIELD_NAMES) {
+            String value = findFieldsWithName(condition, fields, priorityName);
+            if (!value.isEmpty()) {
+                return value;
             }
         }
-
         return "";
+    }
+
+    /**
+     * Find fields with a specific name pattern and extract values
+     */
+    private static String findFieldsWithName(Object condition, Field[] fields, String namePattern) {
+        for (Field field : fields) {
+            // Skip static fields
+            if (java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
+                continue;
+            }
+
+            // Check if field name matches pattern
+            if (!fieldNameMatches(field, namePattern)) {
+                continue;
+            }
+
+            // Try to extract value
+            String value = extractFieldValue(condition, field);
+            if (!value.isEmpty()) {
+                return value;
+            }
+        }
+        return "";
+    }
+
+    /**
+     * Check if field name matches or contains a specific pattern
+     */
+    private static boolean fieldNameMatches(Field field, String pattern) {
+        String fieldName = field.getName().toLowerCase();
+        String searchPattern = pattern.toLowerCase();
+        return fieldName.equals(searchPattern) || fieldName.contains(searchPattern);
     }
 
     /**
@@ -166,7 +207,7 @@ public class ConditionUtils {
                 return value.toString();
             }
         } catch (Exception e) {
-            // Ignore exception and continue
+            LoggingManager.LOGGER.debug("Failed to extract field value: " + field.getName(), e);
         }
 
         return "";
