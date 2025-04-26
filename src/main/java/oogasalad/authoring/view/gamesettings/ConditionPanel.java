@@ -29,18 +29,20 @@ public abstract class ConditionPanel {
         createUIComponents();
     }
 
+    /**
+     * Gets the condition class registry
+     *
+     * @return The condition class registry
+     */
     public ConditionClassRegistry getRegistry() {
         return registry;
     }
 
-    public ComboBox<String> getConditionTypeComboBox() {
-        return conditionTypeComboBox;
-    }
-
-    public TextField getConditionValueField() {
-        return conditionValueField;
-    }
-
+    /**
+     * Gets the condition value label
+     *
+     * @return The label for the condition value field
+     */
     public Label getConditionValueLabel() {
         return conditionValueLabel;
     }
