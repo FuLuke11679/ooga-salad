@@ -228,6 +228,10 @@ public class ConditionUtils {
      * Extract value from a field, handling exceptions
      */
     private static String extractFieldValue(Object condition, Field field) {
+        return getString(condition, field);
+    }
+
+    public static String getString(Object condition, Field field) {
         try {
             field.setAccessible(true);
             Object value = field.get(condition);
@@ -301,7 +305,6 @@ public class ConditionUtils {
      * @param paramTypesMap Map containing parameter type information
      * @return A condition instance
      */
-    @SuppressWarnings(UNCHECKED_WARNING)
     public static <T> T createConditionInstance(
             Class<?> conditionClass,
             String typeName,
@@ -325,7 +328,6 @@ public class ConditionUtils {
     /**
      * Create an instance using a no-argument constructor
      */
-    @SuppressWarnings(UNCHECKED_WARNING)
     private static <T> T createNoArgInstance(Class<?> clazz) throws ReflectiveOperationException {
         Constructor<?> constructor = clazz.getDeclaredConstructor();
         return (T) constructor.newInstance();
@@ -334,7 +336,6 @@ public class ConditionUtils {
     /**
      * Create an instance using a single-argument constructor
      */
-    @SuppressWarnings(UNCHECKED_WARNING)
     private static <T> T createSingleArgInstance(
             Class<?> clazz,
             Class<?> paramType,

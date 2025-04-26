@@ -90,6 +90,17 @@ public class ConditionClassRegistry {
      */
     private void extractMetadata() {
         // Extract metadata for win conditions
+        initializeFields(winConditionClasses, winConditionLabels, winConditionParamTypes);
+
+        // Extract metadata for lose conditions
+        initializeFields(loseConditionClasses, loseConditionLabels, loseConditionParamTypes);
+
+        // Set default labels if missing
+        applyDefaultLabels();
+    }
+
+    private void initializeFields(Map<String, Class<?>> winConditionClasses,
+        Map<String, String> winConditionLabels, Map<String, Class<?>[]> winConditionParamTypes) {
         for (Map.Entry<String, Class<?>> entry : winConditionClasses.entrySet()) {
             String type = entry.getKey();
             Class<?> clazz = entry.getValue();
@@ -97,18 +108,6 @@ public class ConditionClassRegistry {
             winConditionLabels.put(type, ConditionMetadataExtractor.extractLabel(type, clazz));
             winConditionParamTypes.put(type, ConditionMetadataExtractor.extractParameterTypes(clazz));
         }
-
-        // Extract metadata for lose conditions
-        for (Map.Entry<String, Class<?>> entry : loseConditionClasses.entrySet()) {
-            String type = entry.getKey();
-            Class<?> clazz = entry.getValue();
-
-            loseConditionLabels.put(type, ConditionMetadataExtractor.extractLabel(type, clazz));
-            loseConditionParamTypes.put(type, ConditionMetadataExtractor.extractParameterTypes(clazz));
-        }
-
-        // Set default labels if missing
-        applyDefaultLabels();
     }
 
     /**

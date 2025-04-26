@@ -1,8 +1,13 @@
 package oogasalad.authoring.view.gamesettings;
 
+import static oogasalad.authoring.view.gamesettings.util.ConditionUtils.getString;
+
+import oogasalad.authoring.view.gamesettings.util.ConditionUtils;
+import oogasalad.engine.records.config.model.SettingsRecord;
 import oogasalad.engine.records.config.model.losecondition.LivesBasedConditionRecord;
 import oogasalad.engine.records.config.model.wincondition.EntityBasedConditionRecord;
 import oogasalad.engine.records.config.model.wincondition.SurviveForTimeConditionRecord;
+import oogasalad.engine.records.model.GameSettingsRecord;
 import oogasalad.engine.utility.LoggingManager;
 
 import java.lang.reflect.Field;
@@ -33,23 +38,8 @@ public class ConditionValueExtractor {
      * @return The value as a string
      */
     public static String extractValue(Object condition, int defaultLives) {
-        if (condition == null) {
-            return "";
-        }
-
-        // Try different strategies in sequence
-        String value = tryGetValueFromMethods(condition);
-        if (!value.isEmpty()) {
-            return value;
-        }
-
-        value = tryGetValueFromFields(condition);
-        if (!value.isEmpty()) {
-            return value;
-        }
-
-        // If all else fails, use type-specific fallbacks
-        return getDefaultValueForCondition(condition, defaultLives);
+        SettingsRecord record = new SettingsRecord(0.0,defaultLives,0,null,null);
+        return ConditionUtils.getConditionValue(condition, record);
     }
 
     /**
@@ -289,17 +279,7 @@ public class ConditionValueExtractor {
      * Extract value from a field, handling exceptions
      */
     private static String extractFieldValue(Object condition, Field field) {
-        try {
-            field.setAccessible(true);
-            Object value = field.get(condition);
-
-            if (value != null) {
-                return value.toString();
-            }
-        } catch (Exception e) {
-            LoggingManager.LOGGER.debug("Failed to extract field value: " + field.getName(), e);
-        }
-        return "";
+        return getString(condition, field);
     }
 
     /**
