@@ -39,6 +39,16 @@ public class GameSettingsView {
   private static final String LOSE_CONDITION_PACKAGE = "oogasalad.engine.records.config.model.losecondition";
   private static final String RECORD_SUFFIX = "Record";
 
+  // Condition type constants
+  private static final String SURVIVE_FOR_TIME_TYPE = "SurviveForTime";
+  private static final String ENTITY_BASED_TYPE = "EntityBased";
+  private static final String LIVES_BASED_TYPE = "LivesBased";
+
+  // Message key constants
+  private static final String SURVIVE_TIME_MESSAGE_KEY = "SURVIVE_TIME_SECONDS";
+  private static final String ENTITY_TYPE_MESSAGE_KEY = "ENTITY_TYPE";
+  private static final String LIVES_REMAINING_MESSAGE_KEY = "LIVES_REMAINING";
+
   // Maps to store condition information
   private final Map<String, Class<?>> winConditionClasses = new HashMap<>();
   private final Map<String, Class<?>> loseConditionClasses = new HashMap<>();
@@ -189,9 +199,9 @@ public class GameSettingsView {
    * Apply default labels for known condition types if they weren't found through reflection
    */
   private void applyDefaultLabels(Map<String, String> conditionLabels) {
-    applyDefaultLabelIfMissing(conditionLabels, "SurviveForTime", "SURVIVE_TIME_SECONDS");
-    applyDefaultLabelIfMissing(conditionLabels, "EntityBased", "ENTITY_TYPE");
-    applyDefaultLabelIfMissing(conditionLabels, "LivesBased", "LIVES_REMAINING");
+    applyDefaultLabelIfMissing(conditionLabels, SURVIVE_FOR_TIME_TYPE , SURVIVE_TIME_MESSAGE_KEY);
+    applyDefaultLabelIfMissing(conditionLabels, ENTITY_BASED_TYPE, ENTITY_TYPE_MESSAGE_KEY);
+    applyDefaultLabelIfMissing(conditionLabels, LIVES_BASED_TYPE, LIVES_REMAINING_MESSAGE_KEY);
   }
 
   /**
@@ -223,16 +233,16 @@ public class GameSettingsView {
       Class<?> surviveForTimeClass = Class.forName(WIN_CONDITION_PACKAGE + ".SurviveForTimeConditionRecord");
       Class<?> entityBasedClass = Class.forName(WIN_CONDITION_PACKAGE + ".EntityBasedConditionRecord");
 
-      winConditionClasses.put("SurviveForTime", surviveForTimeClass);
-      winConditionClasses.put("EntityBased", entityBasedClass);
+      winConditionClasses.put(SURVIVE_FOR_TIME_TYPE, surviveForTimeClass);
+      winConditionClasses.put(ENTITY_BASED_TYPE, entityBasedClass);
 
       // Setup parameter types
-      winConditionParamTypes.put("SurviveForTime", new Class<?>[] { int.class });
-      winConditionParamTypes.put("EntityBased", new Class<?>[] { String.class });
+      winConditionParamTypes.put(SURVIVE_FOR_TIME_TYPE, new Class<?>[] { int.class });
+      winConditionParamTypes.put(ENTITY_BASED_TYPE, new Class<?>[] { String.class });
 
       // Setup labels
-      winConditionLabels.put("SurviveForTime", LanguageManager.getMessage("SURVIVE_TIME_SECONDS"));
-      winConditionLabels.put("EntityBased", LanguageManager.getMessage("ENTITY_TYPE"));
+      winConditionLabels.put(SURVIVE_FOR_TIME_TYPE, LanguageManager.getMessage(SURVIVE_TIME_MESSAGE_KEY));
+      winConditionLabels.put(ENTITY_BASED_TYPE, LanguageManager.getMessage(ENTITY_TYPE_MESSAGE_KEY));
     } catch (ClassNotFoundException ex) {
       LoggingManager.LOGGER.error("Critical error: Could not load default win condition classes", ex);
     }
@@ -244,13 +254,13 @@ public class GameSettingsView {
   private void loadDefaultLoseConditions() {
     try {
       Class<?> livesBasedClass = Class.forName(LOSE_CONDITION_PACKAGE + ".LivesBasedConditionRecord");
-      loseConditionClasses.put("LivesBased", livesBasedClass);
+      loseConditionClasses.put(LIVES_BASED_TYPE, livesBasedClass);
 
       // Setup parameter types
-      loseConditionParamTypes.put("LivesBased", new Class<?>[] {});
+      loseConditionParamTypes.put(LIVES_BASED_TYPE, new Class<?>[] {});
 
       // Setup labels
-      loseConditionLabels.put("LivesBased", LanguageManager.getMessage("LIVES_REMAINING"));
+      loseConditionLabels.put(LIVES_BASED_TYPE, LanguageManager.getMessage(LIVES_REMAINING_MESSAGE_KEY));
     } catch (ClassNotFoundException ex) {
       LoggingManager.LOGGER.error("Critical error: Could not load default lose condition classes", ex);
     }
