@@ -155,34 +155,60 @@ public class ReflectionUtils {
             // Get all declared fields that might contain label information
             Field[] labelFields = conditionClass.getDeclaredFields();
 
-            // Find the first field that matches our label criteria
-            for (Field field : labelFields) {
-                // Skip non-static fields
-                if (!java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
-                    continue;
-                }
+            // Find fields that match our label criteria and extract value
+            String labelValue = findLabelValueFromFields(labelFields);
 
-                // Check if field name indicates it's a label
-                String fieldName = field.getName();
-                if (!fieldName.contains("LABEL")) {
-                    continue;
-                }
-
-                // Try to extract the string value
-                field.setAccessible(true);
-                Object value = field.get(null);
-
-                // Update the map if we found a string value
-                if (value instanceof String) {
-                    conditionLabels.put(conditionType, (String)value);
-                    return; // Exit once we find a match
-                }
+            // Update the map if we found a label value
+            if (labelValue != null) {
+                conditionLabels.put(conditionType, labelValue);
             }
-
-            // If we get here, no label field was found - map keeps the default value
+            // If no label value found - map keeps the default value
         } catch (Exception e) {
             LoggingManager.LOGGER.warn("Error finding label for condition: " + conditionType, e);
         }
+    }
+
+    /**
+     * Find a label value from fields
+     *
+     * @param fields The fields to search through
+     * @return The found label value, or null if none found
+     * @throws IllegalAccessException If field access fails
+     */
+    private static String findLabelValueFromFields(Field[] fields) throws IllegalAccessException {
+        for (Field field : fields) {
+            // Skip fields that don't meet our criteria
+            if (!isLabelField(field)) {
+                continue;
+            }
+
+            // Try to extract the string value
+            field.setAccessible(true);
+            Object value = field.get(null);
+
+            // Return the value if it's a string
+            if (value instanceof String) {
+                return (String) value;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Check if a field is likely to contain a label
+     *
+     * @param field The field to check
+     * @return true if the field meets label criteria, false otherwise
+     */
+    private static boolean isLabelField(Field field) {
+        // Must be static
+        if (!java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
+            return false;
+        }
+
+        // Should have "LABEL" in the name
+        String fieldName = field.getName();
+        return fieldName.contains("LABEL");
     }
 
     /**
