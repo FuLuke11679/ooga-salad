@@ -60,13 +60,26 @@ public class ConditionValueExtractor {
         // Get all methods from the condition class
         Method[] methods = condition.getClass().getDeclaredMethods();
 
-        // First try explicit getter methods
+        // Try different method extraction strategies
+        String value = tryExplicitGetterMethods(condition, methods);
+        if (!value.isEmpty()) {
+            return value;
+        }
+
+        value = tryKeywordMethods(condition, methods);
+        if (!value.isEmpty()) {
+            return value;
+        }
+
+        return tryAnyValueReturningMethod(condition, methods);
+    }
+
+    /**
+     * Try to extract value from explicit getter methods
+     */
+    private static String tryExplicitGetterMethods(Object condition, Method[] methods) {
         for (Method method : methods) {
-            // Skip methods that aren't getters
-            if (!method.getName().startsWith("get") ||
-                    method.getParameterCount() > 0 ||
-                    method.getReturnType().equals(void.class) ||
-                    method.getName().equals("getClass")) {
+            if (!isExplicitGetter(method)) {
                 continue;
             }
 
@@ -75,29 +88,58 @@ public class ConditionValueExtractor {
                 return value;
             }
         }
+        return "";
+    }
 
-        // Then try methods with value-related names
+    /**
+     * Check if a method is an explicit getter
+     */
+    private static boolean isExplicitGetter(Method method) {
+        return method.getName().startsWith("get") &&
+                method.getParameterCount() == 0 &&
+                !method.getReturnType().equals(void.class) &&
+                !method.getName().equals("getClass");
+    }
+
+    /**
+     * Try to extract value from methods containing value-related keywords
+     */
+    private static String tryKeywordMethods(Object condition, Method[] methods) {
         for (String keyword : VALUE_METHOD_KEYWORDS) {
-            for (Method method : methods) {
-                // Skip methods that can't be getters
-                if (method.getParameterCount() > 0 ||
-                        method.getReturnType().equals(void.class) ||
-                        isObjectMethod(method)) {
-                    continue;
-                }
+            String value = tryMethodsWithKeyword(condition, methods, keyword);
+            if (!value.isEmpty()) {
+                return value;
+            }
+        }
+        return "";
+    }
 
-                // Check if method name contains the keyword
-                String methodName = method.getName().toLowerCase();
-                if (methodName.contains(keyword.toLowerCase())) {
-                    String value = invokeMethod(condition, method);
-                    if (!value.isEmpty()) {
-                        return value;
-                    }
+    /**
+     * Try to extract value from methods containing a specific keyword
+     */
+    private static String tryMethodsWithKeyword(Object condition, Method[] methods, String keyword) {
+        for (Method method : methods) {
+            if (method.getParameterCount() > 0 ||
+                    method.getReturnType().equals(void.class) ||
+                    isObjectMethod(method)) {
+                continue;
+            }
+
+            String methodName = method.getName().toLowerCase();
+            if (methodName.contains(keyword.toLowerCase())) {
+                String value = invokeMethod(condition, method);
+                if (!value.isEmpty()) {
+                    return value;
                 }
             }
         }
+        return "";
+    }
 
-        // As a last resort, try any no-arg method that returns a value
+    /**
+     * Try to extract value from any method that returns a value
+     */
+    private static String tryAnyValueReturningMethod(Object condition, Method[] methods) {
         for (Method method : methods) {
             if (method.getParameterCount() == 0 &&
                     !method.getReturnType().equals(void.class) &&
@@ -109,7 +151,6 @@ public class ConditionValueExtractor {
                 }
             }
         }
-
         return "";
     }
 
@@ -138,7 +179,7 @@ public class ConditionValueExtractor {
                 return result.toString();
             }
         } catch (Exception e) {
-            // Ignore exceptions and continue
+            LoggingManager.LOGGER.debug("Failed to invoke method: " + method.getName(), e);
         }
         return "";
     }
@@ -150,28 +191,54 @@ public class ConditionValueExtractor {
         // Get all fields from the condition class
         Field[] fields = condition.getClass().getDeclaredFields();
 
-        // First check priority fields
-        for (String priorityName : PRIORITY_FIELD_NAMES) {
-            for (Field field : fields) {
-                // Skip static fields - we want instance values
-                if (Modifier.isStatic(field.getModifiers())) {
-                    continue;
-                }
+        // Try priority fields first
+        String value = tryPriorityFields(condition, fields);
+        if (!value.isEmpty()) {
+            return value;
+        }
 
-                String fieldName = field.getName().toLowerCase();
-                if (fieldName.equals(priorityName.toLowerCase()) ||
-                        fieldName.contains(priorityName.toLowerCase())) {
-                    String value = extractFieldValue(condition, field);
-                    if (!value.isEmpty()) {
-                        return value;
-                    }
+        // Then try any remaining fields
+        return tryRemainingFields(condition, fields);
+    }
+
+    /**
+     * Try to extract value from priority fields
+     */
+    private static String tryPriorityFields(Object condition, Field[] fields) {
+        for (String priorityName : PRIORITY_FIELD_NAMES) {
+            String value = tryFieldsWithName(condition, fields, priorityName);
+            if (!value.isEmpty()) {
+                return value;
+            }
+        }
+        return "";
+    }
+
+    /**
+     * Try to extract value from fields with a specific name
+     */
+    private static String tryFieldsWithName(Object condition, Field[] fields, String fieldName) {
+        for (Field field : fields) {
+            if (Modifier.isStatic(field.getModifiers())) {
+                continue;
+            }
+
+            String currentFieldName = field.getName().toLowerCase();
+            if (currentFieldName.contains(fieldName.toLowerCase())) {
+                String value = extractFieldValue(condition, field);
+                if (!value.isEmpty()) {
+                    return value;
                 }
             }
         }
+        return "";
+    }
 
-        // Then check any remaining fields
+    /**
+     * Try to extract value from any remaining fields
+     */
+    private static String tryRemainingFields(Object condition, Field[] fields) {
         for (Field field : fields) {
-            // Skip static fields and complex types
             if (Modifier.isStatic(field.getModifiers()) ||
                     isComplexType(field.getType())) {
                 continue;
@@ -182,7 +249,6 @@ public class ConditionValueExtractor {
                 return value;
             }
         }
-
         return "";
     }
 
@@ -198,9 +264,8 @@ public class ConditionValueExtractor {
                 return value.toString();
             }
         } catch (Exception e) {
-            // Ignore exception and continue
+            LoggingManager.LOGGER.debug("Failed to extract field value: " + field.getName(), e);
         }
-
         return "";
     }
 
