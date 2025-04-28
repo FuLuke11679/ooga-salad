@@ -41,6 +41,13 @@ class EntityTest {
 
   @BeforeEach
   void setUp() {
+    MockedStatic<ControlStrategyFactory> factoryMock = mockStatic(ControlStrategyFactory.class);
+    factoryMock.when(() -> ControlStrategyFactory.createControlStrategy(
+        org.mockito.Mockito.any(),
+        org.mockito.Mockito.any(),
+        org.mockito.Mockito.any()
+    )).thenReturn(mock(ControlStrategyInterface.class));
+
     mockPlacement = mock(EntityPlacement.class);
     mockInput = mock(GameInputManager.class);
     mockMap = mock(GameMapInterface.class);
@@ -50,8 +57,10 @@ class EntityTest {
     modes.put("Default", newMode);
     when(mockPlacement.getType()).thenReturn(new EntityTypeRecord("test", modes, null));
     when(mockPlacement.getMode()).thenReturn("Default");
+
     entity = new Entity(mockInput, mockPlacement, mockMap, mock(ConfigModelRecord.class));
   }
+
 
   @Test
   void getEntityPlacement_validEntity_returnsEntity() {
