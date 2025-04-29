@@ -1,0 +1,40 @@
+{
+  "entityType": {
+    "name": "dot"
+  },
+  "modes": [
+    {
+      "name": "Default",
+      "image": {
+        "imagePath": "assets/dot.png",
+        "tileWidth": 8,
+        "tileHeight": 8,
+        "tilesToCycle": 1,
+        "animationSpeed": 1.0
+      },
+      "controlConfig": {
+        "controlStrategy": "None"
+      },
+      "movementSpeed": 0.0
+    }
+  ],
+  "collisionRules": [
+    {
+      "entityA": "Pacman",
+      "modeA": "Default",
+      "entityB": "Dot",
+      "modeB": "Default",
+      "eventsA": [
+        {
+          "type": "UpdateScore",
+          "amount": 10
+        }
+      ],
+      "eventsB": [
+        {
+          "type": "Consume"
+        }
+      ]
+    }
+  ]
+}

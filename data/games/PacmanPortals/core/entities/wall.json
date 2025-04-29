@@ -1,0 +1,22 @@
+{
+  "entityType": {
+    "name": "wall",
+    "blocks": ["pacman"]
+  },
+  "modes": [
+    {
+      "name": "Default",
+      "image": {
+        "imagePath": "assets/wall.png",
+        "tileWidth": 32,
+        "tileHeight": 32,
+        "tilesToCycle": 1,
+        "animationSpeed": 1.0
+      },
+      "controlConfig": {
+        "controlStrategy": "None"
+      },
+      "movementSpeed": 0.0
+    }
+  ]
+}

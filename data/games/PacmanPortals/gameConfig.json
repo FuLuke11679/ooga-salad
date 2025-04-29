@@ -1,0 +1,30 @@
+{
+  "metadata": {
+    "gameTitle": "Portal Pacman",
+    "author": "Angela Predolac",
+    "gameDescription": "Navigate Pacman through the maze using portals to collect dots and avoid ghosts!",
+    "image": "assets/pacman_blue.png"
+  },
+  "defaultSettings": {
+    "gameSpeed": 1.0,
+    "startingLives": 3,
+    "initialScore": 0,
+    "winCondition": {
+      "type": "ScoreBased",
+      "parameters": {
+        "amount": 100
+      }
+    },
+    "loseCondition": {
+      "type": "LivesBased"
+    },
+    "cheatTypes": []
+  },
+  "levels": [
+    {
+      "levelMap": "level1"
+    }
+  ],
+  "collisions": [],
+  "currentLevelIndex": 0
+}

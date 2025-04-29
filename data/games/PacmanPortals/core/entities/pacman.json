@@ -1,0 +1,26 @@
+{
+  "entityType": {
+    "name": "pacman",
+    "blocks": []
+  },
+  "modes": [
+    {
+      "name": "Default",
+      "image": {
+        "imagePath": "assets/pacman_blue.png",
+        "tileWidth": 32,
+        "tileHeight": 32,
+        "tilesToCycle": 4,
+        "animationSpeed": 5.0
+      },
+      "controlConfig": {
+        "controlStrategy": "Keyboard",
+        "upKey": "UP",
+        "downKey": "DOWN",
+        "leftKey": "LEFT",
+        "rightKey": "RIGHT"
+      },
+      "movementSpeed": 2.0
+    }
+  ]
+}
