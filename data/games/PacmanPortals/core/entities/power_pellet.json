@@ -1,6 +1,6 @@
 {
   "entityType": {
-    "name": "powerpellet"
+    "name": "PowerPellet"
   },
   "modes": [
     {
@@ -16,30 +16,6 @@
         "controlStrategy": "None"
       },
       "movementSpeed": 0.0
-    }
-  ],
-  "collisionRules": [
-    {
-      "entityA": "Pacman",
-      "modeA": "Default",
-      "entityB": "PowerPellet",
-      "modeB": "Default",
-      "eventsA": [
-        {
-          "type": "UpdateScore",
-          "amount": 50
-        }
-      ],
-      "eventsB": [
-        {
-          "type": "Consume"
-        },
-        {
-          "type": "ChangeModeForType",
-          "entityType": "Ghost",
-          "newMode": "Frightened"
-        }
-      ]
     }
   ]
 }

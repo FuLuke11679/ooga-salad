@@ -1,6 +1,6 @@
 {
   "entityType": {
-    "name": "portala",
+    "name": "PortalA",
     "blocks": []
   },
   "modes": [
@@ -17,47 +17,6 @@
         "controlStrategy": "None"
       },
       "movementSpeed": 0.0
-    }
-  ],
-  "collisionRules": [
-    {
-      "entityA": "Pacman",
-      "modeA": "Default",
-      "entityB": "PortalA",
-      "modeB": "Default",
-      "eventsA": [
-        {
-          "type": "TeleportToPartner",
-          "portalType": "PortalA",
-          "partnerType": "PortalB",
-          "randomPartner": true,
-          "offsetX": 0.5,
-          "offsetY": 0.5
-        },
-        {
-          "type": "ChangeModeForEntity",
-          "duration": 3,
-          "newMode": "BlueTint"
-        }
-      ],
-      "eventsB": []
-    },
-    {
-      "entityA": "Ghost",
-      "modeA": "Default",
-      "entityB": "PortalA",
-      "modeB": "Default",
-      "eventsA": [
-        {
-          "type": "TeleportToPartner",
-          "portalType": "PortalA",
-          "partnerType": "PortalB",
-          "randomPartner": true,
-          "offsetX": 0.5,
-          "offsetY": 0.5
-        }
-      ],
-      "eventsB": []
     }
   ]
 }

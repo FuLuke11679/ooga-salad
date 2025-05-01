@@ -1,13 +1,13 @@
 {
   "entityType": {
-    "name": "pacman",
+    "name": "Pacman",
     "blocks": []
   },
   "modes": [
     {
       "name": "Default",
       "image": {
-        "imagePath": "assets/pacman_blue.png",
+        "imagePath": "assets/pacman.png",
         "tileWidth": 32,
         "tileHeight": 32,
         "tilesToCycle": 4,

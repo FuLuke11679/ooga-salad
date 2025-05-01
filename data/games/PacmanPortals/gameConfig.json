@@ -11,9 +11,7 @@
     "initialScore": 0,
     "winCondition": {
       "type": "ScoreBased",
-      "parameters": {
-        "amount": 100
-      }
+      "amount": 100
     },
     "loseCondition": {
       "type": "LivesBased"
@@ -25,6 +23,36 @@
       "levelMap": "level1"
     }
   ],
-  "collisions": [],
+  "collisions": [
+    {
+      "entityA": "Pacman",
+      "modeA": "Default",
+      "entityB": "Dot",
+      "eventsA": [
+        {
+          "type": "UpdateScore",
+          "amount": 10
+        }
+      ],
+      "modeB": "Default",
+      "eventsB": [
+        {
+          "type": "Consume"
+        }
+      ]
+    },
+    {
+      "entityA": "Pacman",
+      "modeA": "Default",
+      "entityB": "Wall",
+      "eventsA": [
+        {
+          "type": "Stop"
+        }
+      ],
+      "modeB": "Default",
+      "eventsB": []
+    }
+  ],
   "currentLevelIndex": 0
 }
