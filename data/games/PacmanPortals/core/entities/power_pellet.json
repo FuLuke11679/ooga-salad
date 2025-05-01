@@ -1,0 +1,45 @@
+{
+  "entityType": {
+    "name": "powerpellet"
+  },
+  "modes": [
+    {
+      "name": "Default",
+      "image": {
+        "imagePath": "assets/powerpellet.png",
+        "tileWidth": 16,
+        "tileHeight": 16,
+        "tilesToCycle": 2,
+        "animationSpeed": 2.0
+      },
+      "controlConfig": {
+        "controlStrategy": "None"
+      },
+      "movementSpeed": 0.0
+    }
+  ],
+  "collisionRules": [
+    {
+      "entityA": "Pacman",
+      "modeA": "Default",
+      "entityB": "PowerPellet",
+      "modeB": "Default",
+      "eventsA": [
+        {
+          "type": "UpdateScore",
+          "amount": 50
+        }
+      ],
+      "eventsB": [
+        {
+          "type": "Consume"
+        },
+        {
+          "type": "ChangeModeForType",
+          "entityType": "Ghost",
+          "newMode": "Frightened"
+        }
+      ]
+    }
+  ]
+}

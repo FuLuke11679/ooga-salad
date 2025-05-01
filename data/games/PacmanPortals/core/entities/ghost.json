@@ -1,0 +1,83 @@
+{
+  "entityType": {
+    "name": "ghost"
+  },
+  "modes": [
+    {
+      "name": "Default",
+      "image": {
+        "imagePath": "assets/redghost.png",
+        "tileWidth": 32,
+        "tileHeight": 32,
+        "tilesToCycle": 2,
+        "animationSpeed": 3.0
+      },
+      "controlConfig": {
+        "controlStrategy": "TargetEntity",
+        "targetEntityType": "Pacman",
+        "pathfinderType": "AStar"
+      },
+      "movementSpeed": 1.5
+    },
+    {
+      "name": "Frightened",
+      "image": {
+        "imagePath": "assets/frightenedghost.png",
+        "tileWidth": 32,
+        "tileHeight": 32,
+        "tilesToCycle": 2,
+        "animationSpeed": 3.0
+      },
+      "controlConfig": {
+        "controlStrategy": "FleeEntity",
+        "targetEntityType": "Pacman",
+        "pathfinderType": "AStar"
+      },
+      "movementSpeed": 1.0
+    }
+  ],
+  "collisionRules": [
+    {
+      "entityA": "Pacman",
+      "modeA": "Default",
+      "entityB": "Ghost",
+      "modeB": "Default",
+      "eventsA": [
+        {
+          "type": "UpdateLives",
+          "amount": -1
+        },
+        {
+          "type": "ReturnToSpawnLocation"
+        }
+      ],
+      "eventsB": [
+        {
+          "type": "ReturnToSpawnLocation"
+        }
+      ]
+    },
+    {
+      "entityA": "Pacman",
+      "modeA": "Default",
+      "entityB": "Ghost",
+      "modeB": "Frightened",
+      "eventsA": [
+        {
+          "type": "UpdateScore",
+          "amount": 200
+        }
+      ],
+      "eventsB": [
+        {
+          "type": "ReturnToSpawnLocation"
+        },
+        {
+          "type": "ChangeModeForEntity",
+          "duration": 1,
+          "newMode": "Default"
+        }
+      ]
+    }
+  ]
+}

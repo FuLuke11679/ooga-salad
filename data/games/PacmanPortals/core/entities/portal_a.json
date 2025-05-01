@@ -1,0 +1,63 @@
+{
+  "entityType": {
+    "name": "portala",
+    "blocks": []
+  },
+  "modes": [
+    {
+      "name": "Default",
+      "image": {
+        "imagePath": "assets/portal_blue.jpg",
+        "tileWidth": 35,
+        "tileHeight": 35,
+        "tilesToCycle": 6,
+        "animationSpeed": 8.0
+      },
+      "controlConfig": {
+        "controlStrategy": "None"
+      },
+      "movementSpeed": 0.0
+    }
+  ],
+  "collisionRules": [
+    {
+      "entityA": "Pacman",
+      "modeA": "Default",
+      "entityB": "PortalA",
+      "modeB": "Default",
+      "eventsA": [
+        {
+          "type": "TeleportToPartner",
+          "portalType": "PortalA",
+          "partnerType": "PortalB",
+          "randomPartner": true,
+          "offsetX": 0.5,
+          "offsetY": 0.5
+        },
+        {
+          "type": "ChangeModeForEntity",
+          "duration": 3,
+          "newMode": "BlueTint"
+        }
+      ],
+      "eventsB": []
+    },
+    {
+      "entityA": "Ghost",
+      "modeA": "Default",
+      "entityB": "PortalA",
+      "modeB": "Default",
+      "eventsA": [
+        {
+          "type": "TeleportToPartner",
+          "portalType": "PortalA",
+          "partnerType": "PortalB",
+          "randomPartner": true,
+          "offsetX": 0.5,
+          "offsetY": 0.5
+        }
+      ],
+      "eventsB": []
+    }
+  ]
+}
