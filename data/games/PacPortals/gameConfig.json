@@ -1,0 +1,37 @@
+{
+  "metadata": {
+    "gameTitle": "Pac Portals",
+    "author": "Angela Predolac",
+    "gameDescription": "Pacman teleports through paired portals across the map.",
+    "image": "assets/banner.png"
+  },
+  "defaultSettings": {
+    "gameSpeed": 1.0,
+    "startingLives": 3,
+    "initialScore": 0,
+    "winCondition": { "type": "SurviveForTime", "amount": 10 },
+    "loseCondition": { "type": "LivesBased" }
+  },
+  "levels": [{ "levelMap": "level1" }],
+  "collisions": [
+    {
+      "entityA": "Wall", "modeA": "Default",
+      "entityB": "Pacman", "modeB": "Default",
+      "eventsA": [], "eventsB": [{ "type": "Stop" }]
+    },
+    {
+      "entityA": "Pacman", "modeA": "Default",
+      "entityB": "PortalPurpleA", "modeB": "Default",
+      "eventsA": [],
+      "eventsB": [{
+        "type": "TeleportToPartner",
+        "portalType": "PortalPurpleA",
+        "partnerType": "PortalBlueB",
+        "randomPartner": false,
+        "offsetX": 0,
+        "offsetY": 0
+      }]
+    }
+  ],
+  "currentLevelIndex": 0
+}

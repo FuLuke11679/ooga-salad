@@ -1,0 +1,17 @@
+{
+  "entityType": { "name": "PortalPurpleA", "blocks": [] },
+  "modes": [{
+    "name": "Default",
+    "image": {
+      "imagePath": "assets/portal_purple_a.png",
+      "tileWidth": 28,
+      "tileHeight": 28,
+      "tilesToCycle": 1,
+      "animationSpeed": 1.0
+    },
+    "controlConfig": {
+      "controlStrategy": "None"
+    },
+    "movementSpeed": 0.0
+  }]
+}
